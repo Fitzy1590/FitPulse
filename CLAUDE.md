@@ -3,7 +3,7 @@
 Native Android health app. Kotlin, Jetpack Compose, Material 3.
 
 ## Gate
-No application code until `docs/AUDIT.md`, `docs/SKILLS.md`, `SPEC.md` and `VOTING_CARD.html` exist and the card is voted on.
+Passed 2026-12-27: Option A, Obsidian Bento, cloud food fallback.
 
 ## Read first
 - `SPEC.md`: requirements and open decisions.
@@ -11,4 +11,4 @@ No application code until `docs/AUDIT.md`, `docs/SKILLS.md`, `SPEC.md` and `VOTI
 - `.claude/rules/`: architecture, health-privacy.
 
 ## Commands
-No Gradle project yet. Add build, test and lint commands here when it exists.
+Test: `./gradlew test`. Only `:domain` (pure Kotlin) exists; `:app` needs `dl.google.com` access.

@@ -2,8 +2,8 @@
 
 Package `com.fitzy.fitpulse`. Native Android, Kotlin, Jetpack Compose, Material 3. Built from the owner's full brief.
 
-## Gate
-Phase 2 (application code) starts only after the owner picks an option on `VOTING_CARD.html`.
+## Vote (2026-12-27)
+Option A (full suite), Obsidian Bento theme, cloud food fallback.
 
 ## 1. Exercise engine (`feature/exercise`)
 - Room seed of 15: Wall Sits, Jumping Jacks, Desk Stretches, Bodyweight Squats, High Knees, Chair Dips, Plank Holds, Glute Bridges, Mountain Climbers, Arm Circles, Standing Calf Raises, Lunges, Side Planks, Bicycle Crunches, Doorway Chest Stretch.
@@ -15,7 +15,7 @@ Phase 2 (application code) starts only after the owner picks an option on `VOTIN
 - CameraX capture, multi-item parse with Gemini Nano (ML Kit Prompt API) where `checkStatus()` allows.
 - Contract: `meal_name`, `estimated_calories`, `carbs_g`, `protein_g`, `fat_g`, `volume_cm3`, `confidence_score`.
 - Portion slider 0.5x to 2.0x, meal history, barcode fallback with Google Code Scanner.
-- Fallback for unsupported phones: open decision 1. Manual entry always works.
+- Fallback for unsupported phones: cloud analysis (decision 1). Manual entry always works.
 - Accept: invalid JSON never saves; slider rescales calories and macros.
 
 ## 3. Health Connect (`core/healthconnect`)
@@ -44,7 +44,7 @@ Phase 2 (application code) starts only after the owner picks an option on `VOTIN
 - Edge-to-edge, Glance widgets, touch targets 48dp (covers the brief's 44dp minimum).
 
 ## Open decisions
-1. Food fallback without Gemini Nano. Recommended: manual entry and barcode only. A cloud VLM or FatSecret needs a key held by a server (never in the APK), may cost money and sends data off the phone, so "zero cloud costs" would not hold.
+1. Decided: cloud fallback. Assumed design: the owner enters their own Gemini API key in the app, stored encrypted with Android Keystore. No key in the repo or APK and no server. Meal photos are sent to Google only after in-app consent. Usage limits and price are not yet verified.
 2. Barcode nutrition source: Google Code Scanner returns the code only. Proposed: Open Food Facts (sends the barcode off the phone).
 3. Demo art. Recommended: original Compose Canvas figures.
 4. Distribution: sideload or Google Play.

@@ -4,5 +4,6 @@
 - [x] Path-scoped rules, settings, build hook
 - [x] SPEC.md and ARCHITECTURE.md
 - [x] VOTING_CARD.html
-- [ ] Owner's vote
-- [ ] Phase 2 application code (gated on the vote)
+- [x] Owner's vote: A, Obsidian Bento, cloud
+- [x] `:domain` logic with unit tests
+- [ ] `:app` (blocked: `dl.google.com` denied in the cloud environment)
