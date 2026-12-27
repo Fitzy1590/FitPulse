@@ -1,0 +1,12 @@
+{
+  "outputStyle": "concise",
+  "permissions": {
+    "deny": [
+      "Read(**/*.env*)",
+      "Read(**/*.jks)",
+      "Read(**/*.p12)",
+      "Read(**/secrets/**)",
+      "Edit(.github/workflows/**)"
+    ]
+  }
+}
