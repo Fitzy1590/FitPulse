@@ -1,4 +1,4 @@
-pluginManagement { repositories { gradlePluginPortal(); mavenCentral() } }
-dependencyResolutionManagement { repositories { mavenCentral() } }
+pluginManagement { repositories { google(); gradlePluginPortal(); mavenCentral() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "FitPulse"
-include(":domain")
+include(":app", ":domain")

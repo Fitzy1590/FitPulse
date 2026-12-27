@@ -6,4 +6,6 @@
 - [x] VOTING_CARD.html
 - [x] Owner's vote: A, Obsidian Bento, cloud
 - [x] `:domain` logic with unit tests
-- [ ] `:app` (blocked: `dl.google.com` denied in the cloud environment)
+- [x] `:app`: Today, food scan, exercise, water, body, settings, Health Connect, workers, widget
+- [x] JVM tests, lint, debug APK, screenshots
+- [ ] Verify on the real phone and band: Health Connect data, Gemini Nano, cloud scan, barcode, notifications, TTS, widget

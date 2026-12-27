@@ -1,0 +1,73 @@
+package com.fitzy.fitpulse
+
+import android.app.Application
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import com.fitzy.fitpulse.core.database.ExerciseEntity
+import com.fitzy.fitpulse.core.database.WeightEntity
+import com.fitzy.fitpulse.core.database.seedEntities
+import com.fitzy.fitpulse.core.healthconnect.HealthSnapshot
+import com.fitzy.fitpulse.core.prefs.Settings
+import com.fitzy.fitpulse.feature.exercise.DemoFigure
+import com.fitzy.fitpulse.feature.exercise.ExerciseScreen
+import com.fitzy.fitpulse.feature.exercise.demos
+import com.fitzy.fitpulse.feature.settings.SettingsScreen
+import com.fitzy.fitpulse.feature.today.TodayScreen
+import com.fitzy.fitpulse.feature.water.WaterScreen
+import com.fitzy.fitpulse.feature.weight.WeightScreen
+import com.fitzy.fitpulse.ui.theme.FitPulseTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.Instant
+import java.time.LocalDate
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val today = LocalDate.now().toEpochDay()
+    private val state = UiState(
+        settings = Settings(heightCm = 178.0, ageYears = 34, targetKg = 80.0),
+        exercises = seedEntities(),
+        weights = listOf(20L to 88.4, 14L to 87.1, 9L to 86.6, 4L to 85.2, 0L to 84.7).map { WeightEntity(today - it.first, it.second) },
+        waterMl = 1500,
+        health = HealthSnapshot(true, true, 6412, 320.0, 72, 20, 100, Instant.now()),
+    )
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { FitPulseTheme { Surface { content() } } }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onRoot().captureRoboImage("build/screenshots/$name.png")
+    }
+
+    @Test fun today() = shot("today") { TodayScreen(state, {}, {}) }
+    @Test fun water() = shot("water") { WaterScreen(state, {}, {}) }
+    @Test fun body() = shot("body") { WeightScreen(state, {}, {}) }
+    @Test fun settings() = shot("settings") { SettingsScreen(state, {}, {}, {}) }
+    @Test fun move() = shot("move") {
+        ExerciseScreen(listOf(ExerciseEntity("Lunges", isFavorite = true)) + seedEntities().take(6), { _, _ -> }, { _, _ -> })
+    }
+    @Test fun demos() = shot("demos") {
+        Column {
+            demos.entries.chunked(3).forEach { row ->
+                Row { row.forEach { (name, demo) -> Column(Modifier.width(137.dp)) { Text(name, maxLines = 1); DemoFigure(name, demo) } } }
+            }
+        }
+    }
+}

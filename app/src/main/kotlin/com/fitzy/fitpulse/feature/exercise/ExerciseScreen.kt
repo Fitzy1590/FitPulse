@@ -1,0 +1,140 @@
+package com.fitzy.fitpulse.feature.exercise
+
+import android.speech.tts.TextToSpeech
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fitzy.fitpulse.core.database.ExerciseEntity
+import com.fitzy.fitpulse.domain.Exercise
+import com.fitzy.fitpulse.domain.roll
+import com.fitzy.fitpulse.ui.Bento
+import com.fitzy.fitpulse.ui.Page
+import com.fitzy.fitpulse.ui.theme.Amber
+import com.fitzy.fitpulse.ui.theme.Metric
+import com.fitzy.fitpulse.ui.theme.Muted
+import kotlin.random.Random
+import kotlinx.coroutines.delay
+
+private const val SECONDS = 30
+
+@Composable
+fun ExerciseScreen(
+    exercises: List<ExerciseEntity>,
+    onFavorite: (String, Boolean) -> Unit,
+    onBan: (String, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    random: Random = Random.Default,
+) {
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val pool = exercises.map { Exercise(it.name, it.isFavorite, it.isBanned) }
+    val current = exercises.firstOrNull { it.name == open }
+    BackHandler(current != null) { open = null }
+
+    if (current != null) {
+        Page(current.name, modifier) { Detail(current, onFavorite, onBan) { open = null } }
+        return
+    }
+    Page("Move", modifier) {
+        Button(
+            { open = roll(pool, random, favoritesOnly)?.name },
+            Modifier.fillMaxWidth(),
+            enabled = roll(pool, random, favoritesOnly) != null,
+        ) { Text("Pick an exercise for me") }
+        FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
+        if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
+        // Favorites first, banned last.
+        exercises
+            .filter { !favoritesOnly || it.isFavorite }
+            .sortedWith(compareBy({ it.isBanned }, { !it.isFavorite }, { it.name }))
+            .forEach {
+                Bento(Modifier.fillMaxWidth().clickable { open = it.name }) {
+                    Text(it.name, style = MaterialTheme.typography.titleMedium)
+                    val tag = if (it.isBanned) "Banned" else if (it.isFavorite) "Favorite" else null
+                    Text(listOfNotNull(tag, demos[it.name]?.muscles).joinToString(". "), color = Muted)
+                }
+            }
+    }
+}
+
+@Composable
+private fun Detail(
+    exercise: ExerciseEntity,
+    onFavorite: (String, Boolean) -> Unit,
+    onBan: (String, Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    val demo = demos[exercise.name]
+    TextButton(onBack) { Text("Back to all exercises") }
+    if (demo != null) {
+        Bento {
+            DemoFigure(exercise.name, demo)
+            Text(demo.muscles, color = Amber)
+        }
+        Bento { demo.steps.forEachIndexed { i, step -> Text("${i + 1}. $step") } }
+    }
+    Timer(exercise.name)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ onFavorite(exercise.name, !exercise.isFavorite) }) {
+            Text(if (exercise.isFavorite) "Remove favorite" else "Add favorite")
+        }
+        OutlinedButton({ onBan(exercise.name, !exercise.isBanned) }) {
+            Text(if (exercise.isBanned) "Unban" else "Ban from rolls")
+        }
+    }
+}
+
+@Composable
+private fun Timer(name: String) {
+    val context = LocalContext.current
+    var running by remember(name) { mutableStateOf(false) }
+    var left by remember(name) { mutableIntStateOf(SECONDS) }
+    val speech = remember { TextToSpeech(context.applicationContext) { } }
+    DisposableEffect(Unit) { onDispose { speech.shutdown() } }
+    fun say(text: String) {
+        speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+    }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        say("Start $name")
+        while (left > 0) {
+            delay(1000)
+            left--
+            if (left in 1..3 || (left > 0 && left % 10 == 0)) say("$left")
+        }
+        say("Done. Nice work.")
+        running = false
+    }
+    Bento {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("${left}s", style = Metric.copy(fontSize = 32.sp))
+            Button({
+                if (!running && left == 0) left = SECONDS
+                running = !running
+            }) { Text(if (running) "Pause" else "Start timer") }
+            TextButton({ running = false; left = SECONDS }) { Text("Reset") }
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # Architecture
 
-Single `app` module, packaged by feature. Split into Gradle modules only when build time or boundaries require it.
+`app` (Android, packaged by feature) and `domain` (pure Kotlin logic).
 
 ```
 com.fitzy.fitpulse
@@ -9,7 +9,7 @@ com.fitzy.fitpulse
   feature/{exercise,nutrition,weight,water}
 ```
 
-- Stack: Compose, Material 3, Navigation 3, ViewModel + StateFlow, Room, DataStore, Hilt, WorkManager, CameraX, Health Connect, Glance.
+- Stack: Compose, Material 3, ViewModel + StateFlow, Room, DataStore, WorkManager, CameraX, Health Connect, Glance. Dependencies are wired by hand in `FitPulseApp`; tabs are plain state (no Hilt or Navigation library yet).
 - Flow: Screen, ViewModel, repository, Room or Health Connect.
-- Interfaces for Health Connect, food recognizer, clock and random source.
-- minSdk 28. Versions are re-verified before the first build (see `docs/AUDIT.md`, finding 7).
+- Interfaces for Health Connect and the food recognizer.
+- minSdk 28, compileSdk 37.1. Versions are pinned in `gradle/libs.versions.toml`.
