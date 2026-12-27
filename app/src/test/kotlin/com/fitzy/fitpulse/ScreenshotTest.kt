@@ -94,9 +94,18 @@ class ScreenshotTest {
     }
     @Test fun filmstrip() {
         compose.setContent {
-            Column {
-                demos.values.forEach { demo ->
-                    Row { listOf(0f, 0.25f, 0.5f, 0.75f).forEach { Figure(demo, { it }, true, Modifier.size(102.dp, 58.dp)) } }
+            FitPulseTheme {
+                Surface(color = com.fitzy.fitpulse.ui.theme.Tile) {
+                    Row {
+                        demos.entries.drop(15).chunked(12).forEach { half ->
+                            Column(Modifier.width(205.dp)) {
+                                half.forEach { (name, demo) ->
+                                    Text(name, maxLines = 1)
+                                    Row { listOf(0f, 0.5f).forEach { Figure(demo, { it }, it > 0f, Modifier.size(100.dp, 90.dp)) } }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

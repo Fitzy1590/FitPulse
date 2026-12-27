@@ -33,7 +33,7 @@ class DomainTest {
         repeat(1_000) { assertFalse(roll(deck, random)!!.isBanned) }
         repeat(100) { assertTrue(roll(deck, random, favoritesOnly = true)!!.isFavorite) }
         assertNull(roll(deck.map { it.copy(isBanned = true) }, random))
-        assertEquals(15, seedExercises.size)
+        assertEquals(51, seedExercises.map { it.name }.toSet().size)
     }
 
     @Test fun mealParsingAndScaling() {

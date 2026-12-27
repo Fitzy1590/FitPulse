@@ -27,7 +27,7 @@ class AppTest {
         dao.ban("High Knees", true)
         dao.seed(seedEntities())
         val all = dao.exercises().first()
-        assertEquals(15, all.size)
+        assertEquals(seedEntities().size, all.size)
         assertTrue(all.single { it.name == "Lunges" }.isFavorite)
         assertTrue(all.single { it.name == "High Knees" }.isBanned)
         db.close()
