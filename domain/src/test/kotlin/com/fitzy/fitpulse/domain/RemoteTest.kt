@@ -6,14 +6,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RemoteTest {
-    @Test fun geminiTextReadsFirstCandidate() {
-        assertEquals("{}", geminiText("""{"candidates":[{"content":{"parts":[{"text":"{}"}]}}]}"""))
+    @Test fun geminiTextReadsModelOutput() {
+        assertEquals("{}", geminiText("""{"steps":[{"type":"thought"},{"type":"model_output","content":[{"type":"text","text":"{}"}]}]}"""))
         assertNull(geminiText("""{"error":{"code":400}}"""))
         assertNull(geminiText("not json"))
     }
 
     @Test fun requestCarriesImage() {
-        assertTrue("\"data\":\"QUJD\"" in geminiRequestBody("QUJD"))
+        val body = geminiRequestBody("m", "QUJD")
+        assertTrue("\"data\":\"QUJD\"" in body)
+        assertTrue("\"store\":false" in body)
     }
 
     @Test fun productNeedsCalories() {

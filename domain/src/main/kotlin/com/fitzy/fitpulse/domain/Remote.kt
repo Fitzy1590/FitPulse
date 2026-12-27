@@ -21,27 +21,33 @@ const val MEAL_PROMPT =
         "with keys meal_name (string), estimated_calories (integer), carbs_g, protein_g, fat_g, volume_cm3, " +
         "confidence_score (0 to 1). If there is no food, set meal_name to an empty string."
 
-fun geminiRequestBody(jpegBase64: String): String = buildJsonObject {
-    putJsonArray("contents") {
+/** Interactions API request. `store = false` stops Google keeping the photo as server-side state. */
+fun geminiRequestBody(model: String, jpegBase64: String): String = buildJsonObject {
+    put("model", model)
+    put("store", false)
+    putJsonArray("input") {
         addJsonObject {
-            putJsonArray("parts") {
-                addJsonObject { put("text", MEAL_PROMPT) }
-                addJsonObject {
-                    putJsonObject("inline_data") {
-                        put("mime_type", "image/jpeg")
-                        put("data", jpegBase64)
-                    }
-                }
-            }
+            put("type", "text")
+            put("text", MEAL_PROMPT)
+        }
+        addJsonObject {
+            put("type", "image")
+            put("mime_type", "image/jpeg")
+            put("data", jpegBase64)
         }
     }
-    putJsonObject("generationConfig") { put("responseMimeType", "application/json") }
+    putJsonObject("response_format") {
+        put("type", "text")
+        put("mime_type", "application/json")
+    }
 }.toString()
 
-/** Text of the first candidate, or null when the response has another shape. */
+/** Text of the model output steps, or null when the response has another shape. */
 fun geminiText(response: String): String? = runCatching {
-    Json.parseToJsonElement(response).jsonObject.getValue("candidates").jsonArray.first()
-        .jsonObject.getValue("content").jsonObject.getValue("parts").jsonArray
+    Json.parseToJsonElement(response).jsonObject.getValue("steps").jsonArray
+        .map { it.jsonObject }
+        .filter { it["type"]?.jsonPrimitive?.contentOrNull == "model_output" }
+        .flatMap { it.getValue("content").jsonArray }
         .mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.contentOrNull }
         .joinToString("").ifBlank { null }
 }.getOrNull()

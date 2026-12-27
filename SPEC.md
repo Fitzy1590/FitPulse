@@ -44,7 +44,7 @@ Option A (full suite), Obsidian Bento theme, cloud food fallback.
 - Edge-to-edge, Glance widgets, touch targets 48dp (covers the brief's 44dp minimum).
 
 ## Open decisions
-1. Decided: cloud fallback. Assumed design: the owner enters their own Gemini API key in the app, stored encrypted with Android Keystore. No key in the repo or APK and no server. Meal photos are sent to Google only after in-app consent. Usage limits and price are not yet verified.
+1. Decided: cloud fallback. Assumed design: the owner enters their own Gemini API key in the app, stored encrypted with Android Keystore. Calls use the Interactions API with `store: false`. No key in the repo or APK and no server. Meal photos are sent to Google only after in-app consent. Usage limits and price are not yet verified.
 2. Barcode nutrition source: Google Code Scanner returns the code only. Proposed: Open Food Facts (sends the barcode off the phone).
 3. Demo art. Recommended: original Compose Canvas figures.
 4. Distribution: sideload or Google Play.

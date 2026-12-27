@@ -22,7 +22,7 @@ sealed interface Scan {
 
 class NutritionViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as FitPulseApp
-    private val recognizer: FoodRecognizer = FallbackRecognizer(app.prefs)
+    private val recognizer: FoodRecognizer = FallbackRecognizer(app.prefs, app.scope)
     private val mutable = MutableStateFlow<Scan>(Scan.Idle)
     val scan = mutable.asStateFlow()
 

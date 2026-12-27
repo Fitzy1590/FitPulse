@@ -13,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -115,7 +116,7 @@ private fun MealHistory(meals: List<MealEntity>, onDelete: (Long) -> Unit) {
 
 /** Every value is editable before saving. The slider rescales the original estimate. */
 @Composable
-private fun Review(
+internal fun Review(
     meal: MealEstimate?,
     onSave: (String, Int, Double, Double, Double) -> Unit,
     onCancel: () -> Unit,
@@ -131,7 +132,8 @@ private fun Review(
     if (meal != null) {
         Text("Estimate, confidence ${(meal.confidence * 100).roundToInt()}%", color = Muted)
         Text("Portion ${portion.toDouble().one()}x")
-        Slider(portion, { portion = (it * 10).roundToInt() / 10f }, valueRange = 0.5f..2f)
+        val slider = rememberSliderState(value = 1f, trackRange = 0.5f..2f)
+        Slider(slider, { slider.value = it; portion = (it * 10).roundToInt() / 10f })
     }
     Field("Meal", name, { name = it }, numeric = false)
     Field("Calories (kcal)", calories, { calories = it })

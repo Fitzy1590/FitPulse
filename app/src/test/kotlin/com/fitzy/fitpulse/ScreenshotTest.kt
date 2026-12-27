@@ -11,6 +11,9 @@ import com.fitzy.fitpulse.core.prefs.Settings
 import com.fitzy.fitpulse.feature.exercise.DemoFigure
 import com.fitzy.fitpulse.feature.exercise.ExerciseScreen
 import com.fitzy.fitpulse.feature.exercise.demos
+import com.fitzy.fitpulse.domain.MealEstimate
+import com.fitzy.fitpulse.feature.nutrition.Review
+import com.fitzy.fitpulse.ui.Page
 import com.fitzy.fitpulse.feature.settings.SettingsScreen
 import com.fitzy.fitpulse.feature.today.TodayScreen
 import com.fitzy.fitpulse.feature.water.WaterScreen
@@ -25,7 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,5 +72,8 @@ class ScreenshotTest {
                 Row { row.forEach { (name, demo) -> Column(Modifier.width(137.dp)) { Text(name, maxLines = 1); DemoFigure(name, demo) } } }
             }
         }
+    }
+    @Test fun review() = shot("review") {
+        Page("Check meal") { Review(MealEstimate("Chicken salad", 420, 18.5, 42.0, 14.2, 350.0, 0.9), { _, _, _, _, _ -> }, {}) }
     }
 }

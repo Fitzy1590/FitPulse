@@ -17,10 +17,11 @@ import com.google.mlkit.genai.prompt.generateContentRequest
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** A message that is safe to show the user. */
@@ -34,7 +35,7 @@ private fun MealEstimate?.orFail() =
     this?.takeIf { it.name.isNotBlank() } ?: throw ScanException("No food estimate. Retake the photo or enter it by hand.")
 
 /** On-device first; the cloud only when the phone cannot do it and the user has consented. */
-class FallbackRecognizer(private val prefs: Prefs) : FoodRecognizer {
+class FallbackRecognizer(private val prefs: Prefs, private val background: CoroutineScope) : FoodRecognizer {
     override suspend fun analyse(photo: Bitmap): MealEstimate {
         val onDevice = try {
             nano(photo)
@@ -49,11 +50,29 @@ class FallbackRecognizer(private val prefs: Prefs) : FoodRecognizer {
     private suspend fun nano(photo: Bitmap): MealEstimate? {
         val model = Generation.getClient()
         try {
-            if (model.checkStatus() != FeatureStatus.AVAILABLE) return null
+            val status = model.checkStatus()
+            if (status == FeatureStatus.DOWNLOADABLE) download()
+            if (status != FeatureStatus.AVAILABLE) return null
             val response = model.generateContent(generateContentRequest(ImagePart(photo), TextPart(MEAL_PROMPT)) {})
             return response.candidates.firstOrNull()?.text?.let(::parseMeal)?.takeIf { it.name.isNotBlank() }
         } finally {
             model.close()
+        }
+    }
+
+    /** Fetches Gemini Nano for later scans; this scan uses the fallback. */
+    private fun download() {
+        background.launch {
+            val model = Generation.getClient()
+            try {
+                model.download().collect {}
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The next scan checks the status again.
+            } finally {
+                model.close()
+            }
         }
     }
 
@@ -64,11 +83,10 @@ class FallbackRecognizer(private val prefs: Prefs) : FoodRecognizer {
             throw ScanException("This phone cannot analyse the photo. Turn on cloud scan in Settings, or enter it by hand.")
         }
         val jpeg = ByteArrayOutputStream().also { photo.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
-        val model = URLEncoder.encode(settings.model, "UTF-8")
         val response = http(
-            "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
             headers = mapOf("x-goog-api-key" to key, "Content-Type" to "application/json"),
-            body = geminiRequestBody(Base64.encodeToString(jpeg, Base64.NO_WRAP)),
+            body = geminiRequestBody(settings.model, Base64.encodeToString(jpeg, Base64.NO_WRAP)),
         )
         return geminiText(response)?.let(::parseMeal).orFail()
     }
