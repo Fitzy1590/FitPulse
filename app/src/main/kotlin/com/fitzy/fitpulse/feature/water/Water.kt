@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
@@ -50,16 +52,16 @@ fun WaterScreen(state: UiState, onAdd: (Int) -> Unit, onUndo: () -> Unit, modifi
             Wave(goal?.let { (state.waterMl / it.toFloat()).coerceIn(0f, 1f) } ?: 0f)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(250, 500, 750).forEach { ml -> Button({ onAdd(ml) }, Modifier.weight(1f)) { Text("+$ml") } }
+            listOf(250, 500, 750).forEach { ml -> Button({ onAdd(ml) }, Modifier.weight(1f)) { Text("+$ml mL") } }
         }
-        Field("Custom amount (mL)", custom, { custom = it })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Field("Custom amount (mL)", custom, { custom = it }) }
             OutlinedButton(
                 { custom.number()?.let { onAdd(it.roundToInt()) }; custom = "" },
                 enabled = (custom.number() ?: 0.0) in 1.0..5000.0,
-            ) { Text("Add custom") }
-            TextButton(onUndo, enabled = state.waterMl > 0) { Text("Undo last") }
+            ) { Text("Add") }
         }
+        TextButton(onUndo, enabled = state.waterMl > 0) { Text("Undo last drink") }
     }
 }
 

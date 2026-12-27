@@ -2,7 +2,15 @@ package com.fitzy.fitpulse.feature.exercise
 
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import com.fitzy.fitpulse.ui.theme.Emerald
+import com.fitzy.fitpulse.ui.theme.Tile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,10 +78,21 @@ fun ExerciseScreen(
             .filter { !favoritesOnly || it.isFavorite }
             .sortedWith(compareBy({ it.isBanned }, { !it.isFavorite }, { it.name }))
             .forEach {
-                Bento(Modifier.fillMaxWidth().clickable { open = it.name }) {
-                    Text(it.name, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { open = it.name }
+                        .alpha(if (it.isBanned) 0.5f else 1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    demos[it.name]?.let { demo ->
+                        DemoThumbnail(demo, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Tile))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(it.name, style = MaterialTheme.typography.titleMedium)
+                        Text(demos[it.name]?.muscles.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    }
                     val tag = if (it.isBanned) "Banned" else if (it.isFavorite) "Favorite" else null
-                    Text(listOfNotNull(tag, demos[it.name]?.muscles).joinToString(". "), color = Muted)
+                    if (tag != null) Text(tag, style = MaterialTheme.typography.labelLarge, color = if (it.isBanned) Muted else Emerald)
                 }
             }
     }

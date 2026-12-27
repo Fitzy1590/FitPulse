@@ -146,9 +146,19 @@ fun DemoFigure(name: String, demo: Demo, modifier: Modifier = Modifier) {
     val t by rememberInfiniteTransition(label = "rep").animateFloat(
         0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "t",
     )
-    Canvas(modifier.fillMaxWidth().aspectRatio(1.4f).semantics { contentDescription = "Animated demo of $name" }) {
+    Figure(demo, { t }, modifier.fillMaxWidth().aspectRatio(1.4f).semantics { contentDescription = "Animated demo of $name" })
+}
+
+/** Still pose for list rows; the row text names the exercise. */
+@Composable
+fun DemoThumbnail(demo: Demo, modifier: Modifier = Modifier) = Figure(demo, { 1f }, modifier)
+
+@Composable
+private fun Figure(demo: Demo, progress: () -> Float, modifier: Modifier) {
+    Canvas(modifier) {
+        val t = progress()
         val unit = size.height / 100
-        val left = (size.width - size.height) / 2
+        val left = (size.width - size.height) / 2 // square grid, centred
         fun place(p: Offset) = Offset(left + p.x * unit, p.y * unit)
         val pose = points(demo.from).zip(points(demo.to)) { a, b -> place(Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) }
         drawLine(Muted, Offset(0f, 94 * unit), Offset(size.width, 94 * unit), unit)

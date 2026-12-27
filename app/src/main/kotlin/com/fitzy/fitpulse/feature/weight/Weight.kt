@@ -2,12 +2,14 @@ package com.fitzy.fitpulse.feature.weight
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
@@ -36,6 +39,7 @@ import com.fitzy.fitpulse.ui.theme.Amber
 import com.fitzy.fitpulse.ui.theme.Emerald
 import com.fitzy.fitpulse.ui.theme.Muted
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -58,8 +62,10 @@ fun WeightScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit,
         }
         Bento { Stat("BMR (Mifflin-St Jeor)", state.bmrKcal?.roundToInt()?.toString() ?: "-", "kcal per day, an estimate") }
         if (height == null || state.settings.ageYears == null) OutlinedButton(onProfile) { Text("Add height and age") }
-        Field("Today's weight (kg)", input, { input = it })
-        Button({ input.number()?.let(onLog); input = "" }, enabled = (input.number() ?: 0.0) in 20.0..400.0) { Text("Log weight") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Field("Today's weight (kg)", input, { input = it }) }
+            Button({ input.number()?.let(onLog); input = "" }, enabled = (input.number() ?: 0.0) in 20.0..400.0) { Text("Log weight") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(30, 90).forEach { FilterChip(days == it, { days = it }, { Text("$it days") }) }
         }
@@ -100,4 +106,10 @@ private fun Chart(all: List<WeightEntity>, days: Int, target: Double?) {
         points.forEach { drawCircle(Emerald, 4.dp.toPx(), at(it)) }
     }
     Text("${low.one()} kg", color = Muted)
+    target?.let { Text("Dashed line: target ${it.one()} kg", style = MaterialTheme.typography.bodySmall, color = Amber) }
+    val date = DateTimeFormatter.ofPattern("d MMM")
+    Row {
+        Text(date.format(LocalDate.ofEpochDay(from)), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Muted)
+        Text("Today", style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
 }

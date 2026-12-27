@@ -43,9 +43,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val s = state.settings
-    var height by remember(s.heightCm) { mutableStateOf(s.heightCm?.toString().orEmpty()) }
+    var height by remember(s.heightCm) { mutableStateOf(s.heightCm?.toString()?.removeSuffix(".0").orEmpty()) }
     var age by remember(s.ageYears) { mutableStateOf(s.ageYears?.toString().orEmpty()) }
-    var target by remember(s.targetKg) { mutableStateOf(s.targetKg?.toString().orEmpty()) }
+    var target by remember(s.targetKg) { mutableStateOf(s.targetKg?.toString()?.removeSuffix(".0").orEmpty()) }
     var model by remember(s.model) { mutableStateOf(s.model) }
     var key by remember { mutableStateOf("") }
     Page("Settings", modifier) {
