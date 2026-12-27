@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitPulse voting card</title>
+<meta name="claude:search" content="A voting card for the FitPulse Android health app. Pick the scope, one of five dark visual themes shown as phone mockups, and the food scan fallback, then copy the vote.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0F172A;color:#E2E8F0;font:15px/1.45 Inter,Outfit,system-ui,sans-serif;padding:24px 16px 120px}
+main{max-width:1080px;margin:auto}h1{font-size:26px}h2{font-size:18px;margin:32px 0 12px}p{color:#94A3B8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+label{display:block;cursor:pointer;border:1px solid #334155;border-radius:16px;padding:16px;min-height:48px}
+label:has(input:checked){border-color:#00F2FE;box-shadow:inset 0 0 0 1px #00F2FE}
+input{width:20px;height:20px;accent-color:#10B981;vertical-align:-4px;margin-right:8px}
+small{display:block;color:#94A3B8;margin-top:4px}
+.ph{margin-top:12px;border-radius:24px;padding:16px;background:var(--bg);color:var(--fg);height:400px;overflow:hidden}
+.ph b{font-family:"JetBrains Mono",ui-monospace,monospace}
+.c{background:var(--card);border-radius:var(--r);padding:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.big{font-size:40px;line-height:1.1}.mut{opacity:.65;font-size:12px}
+.bar{height:8px;border-radius:8px;background:#8884;margin-top:8px}.bar i{display:block;height:100%;border-radius:8px;background:var(--a)}
+.w i{background:var(--b)}
+.ring{width:176px;height:176px;border-radius:50%;margin:8px auto;background:conic-gradient(var(--a) 68%,#8883 0);display:grid;place-items:center}
+.ring div{width:140px;height:140px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center}
+.li{display:flex;justify-content:space-between;border-bottom:1px solid #8884;padding:12px 0}
+.tl{border-left:2px solid var(--a);margin:12px 0 0 6px;padding-left:16px}.tl .c{margin-bottom:8px}
+svg{width:100%;height:96px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#1E293B;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+output{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+button{min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#10B981;color:#052e21;font-weight:700;cursor:pointer}
+</style></head><body><main>
+<h1>FitPulse voting card</h1>
+<p>Pick one of each, then send the line at the bottom in the project thread. Numbers in the mockups are sample data.</p>
+
+<h2>1. Scope</h2>
+<div class="grid">
+<label><input type="radio" name="scope" value="A" checked>A: Full health suite (recommended)<small>Photo food scan, Xiaomi sync, exercise demos with favorites and bans, weight/BMI/BMR, water and sedentary reminders.</small></label>
+<label><input type="radio" name="scope" value="B">B: Manual logger<small>Manual calorie and weight logging. No camera scan and no Health Connect sync.</small></label>
+</div>
+
+<h2>2. Visual theme</h2>
+<div class="grid">
+<label><input type="radio" name="theme" value="Obsidian Bento" checked>1. Obsidian Bento (recommended)<small>Your brief's palette. Everything on one screen.</small>
+<div class="ph" style="--bg:#0B0E14;--card:#161B26;--fg:#E6EDF3;--a:#10B981;--b:#00F2FE;--r:20px">
+<div class="c"><span class="mut">Net calories, full-day BMR</span><div class="big"><b>-420</b></div><div class="bar"><i style="width:62%"></i></div></div>
+<div class="row"><div class="c"><span class="mut">Steps</span><br><b>6,214</b></div><div class="c"><span class="mut">Heart</span><br><b>72 bpm</b></div></div>
+<div class="row"><div class="c w"><span class="mut">Water</span><br><b>1.5 / 2.8 L</b><div class="bar"><i style="width:54%"></i></div></div><div class="c"><span class="mut">Weight</span><br><b>78.4 kg</b></div></div>
+<div class="c" style="margin-top:8px"><span class="mut">Next move</span><br>Wall Sits, 45 s</div></div></label>
+
+<label><input type="radio" name="theme" value="Teal Rings">2. Teal Rings<small>Slate and cyber teal. One large goal ring.</small>
+<div class="ph" style="--bg:#0F172A;--card:#1E293B;--fg:#F1F5F9;--a:#00F2FE;--b:#10B981;--r:999px">
+<div class="ring"><div><span class="big"><b>1,380</b></span><span class="mut">kcal eaten</span></div></div>
+<div class="row"><div class="c" style="text-align:center"><b>6,214</b><div class="mut">steps</div></div><div class="c" style="text-align:center"><b>1.5 L</b><div class="mut">water</div></div></div>
+<div class="c" style="margin-top:8px;text-align:center;background:var(--a);color:#042F2E">Scan a meal</div></div></label>
+
+<label><input type="radio" name="theme" value="Amber Ledger">3. Amber Ledger<small>Charcoal and amber. Dense rows, numbers first.</small>
+<div class="ph" style="--bg:#141210;--card:#1F1C18;--fg:#F5EFE6;--a:#F59E0B;--b:#F59E0B;--r:4px">
+<div class="mut">SUN 27 DEC</div>
+<div class="li"><span>Eaten</span><b>1,380 kcal</b></div><div class="li"><span>Active burn</span><b>310 kcal</b></div><div class="li"><span>BMR</span><b>1,490 kcal</b></div>
+<div class="li" style="color:var(--a)"><span>Net</span><b>-420 kcal</b></div><div class="li"><span>Steps</span><b>6,214</b></div><div class="li"><span>Water</span><b>1,500 mL</b></div><div class="li"><span>Weight</span><b>78.4 kg</b></div></div></label>
+
+<label><input type="radio" name="theme" value="Emerald Trend">4. Emerald Trend<small>Deep green-black. The weight trajectory leads.</small>
+<div class="ph" style="--bg:#06130F;--card:#0E241C;--fg:#E7F8F0;--a:#10B981;--b:#00F2FE;--r:14px">
+<span class="mut">30-day weight</span><div class="big"><b>78.4 kg</b></div>
+<svg viewBox="0 0 240 96" preserveAspectRatio="none"><path d="M0 14 40 26 80 22 120 44 160 50 200 70 240 74" fill="none" stroke="#10B981" stroke-width="3"/><path d="M0 86H240" stroke="#F59E0B" stroke-dasharray="6 6"/></svg>
+<div class="mut">Target 75 kg</div>
+<div class="row"><div class="c"><span class="mut">BMI</span><br><b>24.8</b></div><div class="c"><span class="mut">BMR</span><br><b>1,490</b></div></div>
+<div class="c w" style="margin-top:8px">Water <b>54%</b><div class="bar"><i style="width:54%"></i></div></div></div></label>
+
+<label><input type="radio" name="theme" value="Blue Timeline">5. Blue Timeline<small>Navy and sky blue. The day in order.</small>
+<div class="ph" style="--bg:#0A1022;--card:#141D38;--fg:#E8EEFF;--a:#60A5FA;--b:#60A5FA;--r:12px">
+<div class="big">Today</div><div class="tl">
+<div class="c"><span class="mut">08:10</span><br>Porridge <b>320 kcal</b></div><div class="c"><span class="mut">10:30</span><br>Water <b>+500 mL</b></div>
+<div class="c"><span class="mut">12:45</span><br>Chicken salad <b>420 kcal</b></div><div class="c"><span class="mut">15:00</span><br>Stand up: Calf Raises</div></div></div></label>
+</div>
+
+<h2>3. Food scan on phones without Gemini Nano</h2>
+<div class="grid">
+<label><input type="radio" name="food" value="manual+barcode" checked>Manual entry and barcode (recommended)<small>No key, no server, photos stay on the phone.</small></label>
+<label><input type="radio" name="food" value="cloud">Cloud photo analysis<small>Needs a server to hold the key, may cost money, and sends meal photos off the phone.</small></label>
+</div>
+</main>
+<footer><output id="out" aria-live="polite"></output><button type="button" id="copy">Copy my vote</button></footer>
+<script>
+const v=n=>document.querySelector(`[name=${n}]:checked`).value;
+const show=()=>out.textContent=`Option ${v('scope')}, ${v('theme')}, ${v('food')}`;
+addEventListener('change',show);show();
+copy.addEventListener('click',()=>navigator.clipboard.writeText(out.textContent).then(()=>copy.textContent='Copied',()=>copy.textContent='Select the text to copy'));
+</script></body></html>

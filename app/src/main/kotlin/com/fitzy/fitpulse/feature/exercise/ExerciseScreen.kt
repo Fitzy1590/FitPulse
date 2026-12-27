@@ -1,0 +1,207 @@
+package com.fitzy.fitpulse.feature.exercise
+
+import com.fitzy.fitpulse.domain.timerCue
+import com.fitzy.fitpulse.domain.exerciseCategories
+import com.fitzy.fitpulse.domain.Category
+import com.fitzy.fitpulse.R
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.padding
+import android.media.MediaPlayer
+import com.fitzy.fitpulse.ui.theme.TileHigh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import android.speech.tts.TextToSpeech
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import com.fitzy.fitpulse.ui.theme.Emerald
+import com.fitzy.fitpulse.ui.theme.Tile
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fitzy.fitpulse.core.database.ExerciseEntity
+import com.fitzy.fitpulse.domain.Exercise
+import com.fitzy.fitpulse.domain.roll
+import com.fitzy.fitpulse.ui.Bento
+import com.fitzy.fitpulse.ui.Page
+import com.fitzy.fitpulse.ui.theme.Amber
+import com.fitzy.fitpulse.ui.theme.Metric
+import com.fitzy.fitpulse.ui.theme.Muted
+import kotlin.random.Random
+import kotlinx.coroutines.delay
+
+private const val SECONDS = 30
+
+@Composable
+fun ExerciseScreen(
+    exercises: List<ExerciseEntity>,
+    onFavorite: (String, Boolean) -> Unit,
+    onBan: (String, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    random: Random = Random.Default,
+) {
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val pool = exercises.map { Exercise(it.name, it.isFavorite, it.isBanned) }
+    val current = exercises.firstOrNull { it.name == open }
+    BackHandler(current != null) { open = null }
+
+    if (current != null) {
+        Page(current.name, modifier) { Detail(current, onFavorite, onBan) { open = null } }
+        return
+    }
+    Page("Move", modifier) {
+        Button(
+            { open = roll(pool, random, favoritesOnly)?.name },
+            Modifier.fillMaxWidth(),
+            enabled = roll(pool, random, favoritesOnly) != null,
+        ) { Text("Pick an exercise for me") }
+        FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
+        if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
+        // Favorites first, banned last.
+        val shown = exercises
+            .filter { !favoritesOnly || it.isFavorite }
+            .sortedWith(
+                compareBy(
+                    { exerciseCategories[it.name]?.effort }, { exerciseCategories[it.name]?.area },
+                    { it.isBanned }, { !it.isFavorite }, { it.name },
+                ),
+            )
+        var last: Category? = null
+        shown
+            .forEach {
+                val category = exerciseCategories[it.name]
+                if (category != null && category.effort != last?.effort) {
+                    Text(
+                        "${category.effort.name.lowercase().replaceFirstChar(Char::uppercase)} effort",
+                        Modifier.padding(top = 8.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                if (category != null && category != last) {
+                    Text(category.area, style = MaterialTheme.typography.labelLarge, color = Muted)
+                }
+                last = category
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { open = it.name }
+                        .alpha(if (it.isBanned) 0.5f else 1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    demos[it.name]?.let { demo ->
+                        DemoThumbnail(demo, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Tile))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(it.name, style = MaterialTheme.typography.titleMedium)
+                        Text(demos[it.name]?.muscles.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    }
+                    val tag = if (it.isBanned) "Banned" else if (it.isFavorite) "Favorite" else null
+                    if (tag != null) Text(tag, style = MaterialTheme.typography.labelLarge, color = if (it.isBanned) Muted else Emerald)
+                }
+            }
+    }
+}
+
+@Composable
+private fun Detail(
+    exercise: ExerciseEntity,
+    onFavorite: (String, Boolean) -> Unit,
+    onBan: (String, Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    val demo = demos[exercise.name]
+    TextButton(onBack) { Text("Back to all exercises") }
+    if (demo != null) {
+        Bento {
+            DemoFigure(exercise.name, demo)
+            Text(demo.muscles, color = Amber)
+        }
+        Bento { demo.steps.forEachIndexed { i, step -> Text("${i + 1}. $step") } }
+    }
+    Timer(exercise.name)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ onFavorite(exercise.name, !exercise.isFavorite) }) {
+            Text(if (exercise.isFavorite) "Remove favorite" else "Add favorite")
+        }
+        OutlinedButton({ onBan(exercise.name, !exercise.isBanned) }) {
+            Text(if (exercise.isBanned) "Unban" else "Ban from rolls")
+        }
+    }
+}
+
+@Composable
+private fun Timer(name: String) {
+    val context = LocalContext.current
+    var running by remember(name) { mutableStateOf(false) }
+    var left by remember(name) { mutableIntStateOf(SECONDS) }
+    val speech = remember { TextToSpeech(context.applicationContext) { } }
+    val chime = remember { MediaPlayer.create(context.applicationContext, R.raw.timer_done) }
+    DisposableEffect(Unit) {
+        onDispose {
+            speech.shutdown()
+            chime?.release()
+        }
+    }
+    fun say(text: String) {
+        speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+    }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        say("Start $name")
+        while (left > 0) {
+            delay(1000)
+            left--
+            timerCue(left, SECONDS)?.let(::say)
+        }
+        chime?.start()
+        delay(1200) // let the chime finish before speaking
+        say("Done. Nice work.")
+        running = false
+    }
+    Bento {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Ring empties as the set runs.
+            val remaining by animateFloatAsState(left / SECONDS.toFloat(), tween(1000, easing = LinearEasing), label = "timer")
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    { remaining }, Modifier.size(88.dp), color = Amber, strokeWidth = 8.dp, trackColor = TileHigh,
+                )
+                Text("${left}s", style = Metric.copy(fontSize = 24.sp))
+            }
+            Button({
+                if (!running && left == 0) left = SECONDS
+                running = !running
+            }) { Text(if (running) "Pause" else "Start timer") }
+            TextButton({ running = false; left = SECONDS }) { Text("Reset") }
+        }
+    }
+}

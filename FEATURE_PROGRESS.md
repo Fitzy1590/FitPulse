@@ -1,0 +1,11 @@
+# Progress
+- [x] Skill ingestion (`docs/SKILLS.md`)
+- [x] Phase 1 audit (`docs/AUDIT.md`)
+- [x] Path-scoped rules, settings, build hook
+- [x] SPEC.md and ARCHITECTURE.md
+- [x] VOTING_CARD.html
+- [x] Owner's vote: A, Obsidian Bento, cloud
+- [x] `:domain` logic with unit tests
+- [x] `:app`: Today, food scan, exercise, water, body, settings, Health Connect, workers, widget
+- [x] JVM tests, lint, debug APK, screenshots
+- [ ] Verify on the real phone and band: Health Connect data, Gemini Nano, cloud scan, barcode, notifications, TTS, widget

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FitPulse</string>
+    <string name="widget_description">Today\'s water, calories and steps</string>
+</resources>
