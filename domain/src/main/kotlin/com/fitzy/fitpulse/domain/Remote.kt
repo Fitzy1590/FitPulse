@@ -64,13 +64,14 @@ fun parseProduct(response: String): MealEstimate? = runCatching {
     val kcal = nutrients.number("energy-kcal_100g") ?: return null
     val name = (product["product_name"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
     MealEstimate(
-        name = "$name (100 g)",
+        name = name,
         calories = kcal.roundToInt(),
         carbsG = nutrients.number("carbohydrates_100g") ?: 0.0,
         proteinG = nutrients.number("proteins_100g") ?: 0.0,
         fatG = nutrients.number("fat_100g") ?: 0.0,
         volumeCm3 = 0.0,
         confidence = 1.0,
+        grams = 100.0,
     )
 }.getOrNull()
 

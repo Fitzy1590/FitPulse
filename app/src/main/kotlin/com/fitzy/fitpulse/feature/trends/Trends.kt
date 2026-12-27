@@ -1,4 +1,4 @@
-package com.fitzy.fitpulse.feature.weight
+package com.fitzy.fitpulse.feature.trends
 
 import com.fitzy.fitpulse.ui.reveal
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,6 +28,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.fitzy.fitpulse.UiState
+import com.fitzy.fitpulse.epochDayOf
+import com.fitzy.fitpulse.ui.Choices
+import com.fitzy.fitpulse.ui.theme.Azure
+import com.fitzy.fitpulse.ui.theme.Metric
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import com.fitzy.fitpulse.core.database.WeightEntity
 import com.fitzy.fitpulse.domain.bmi
 import com.fitzy.fitpulse.domain.bmiBand
@@ -49,13 +56,22 @@ import kotlin.math.roundToInt
 private fun Double.one() = String.format(Locale.getDefault(), "%.1f", this)
 
 @Composable
-fun WeightScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit, modifier: Modifier = Modifier) {
+fun TrendsScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit, modifier: Modifier = Modifier) {
     var input by rememberSaveable { mutableStateOf("") }
-    var days by rememberSaveable { mutableIntStateOf(30) }
+    var days by rememberSaveable { mutableIntStateOf(7) }
     val kg = state.weightKg
     val height = state.settings.heightCm
     val target = state.settings.targetKg
-    Page("Body", modifier) {
+    Page("Trends", modifier) {
+        Choices(listOf(7, 30, 90), days, { "$it days" }) { days = it }
+        val span = (state.today - days + 1..state.today).toList()
+        val eaten = state.meals.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> day.value.sumOf { it.calories }.toLong() }
+        val drunk = state.water.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> day.value.sumOf { it.ml }.toLong() }
+        val moved = state.workouts.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> (day.value.sumOf { it.seconds } / 60).toLong() }
+        Bars("Calories eaten", span, eaten, "kcal", Emerald)
+        Bars("Water", span, drunk, "mL", Azure)
+        Bars("Steps", span.takeLast(30), state.steps, "steps", Azure)
+        Bars("Workouts", span, moved, "min", Amber)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Bento(Modifier.weight(1f)) { Stat("Weight", kg?.one() ?: "-", "kg") }
             Bento(Modifier.weight(1f)) {
@@ -64,13 +80,10 @@ fun WeightScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit,
             }
         }
         Bento { Stat("BMR (Mifflin-St Jeor)", state.bmrKcal?.roundToInt()?.toString() ?: "-", "kcal per day, an estimate") }
-        if (height == null || state.settings.ageYears == null) OutlinedButton(onProfile) { Text("Add height and age") }
+        if (height == null || state.settings.ageYears == null || state.settings.sex == null) OutlinedButton(onProfile) { Text("Add height, age and sex") }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Field("Today's weight (kg)", input, { input = it }) }
             Button({ input.number()?.let(onLog); input = "" }, enabled = (input.number() ?: 0.0) in 20.0..400.0) { Text("Log weight") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(30, 90).forEach { FilterChip(days == it, { days = it }, { Text("$it days") }) }
         }
         Bento { Chart(state.weights, days, target) }
         if (kg != null && target != null) {
@@ -78,6 +91,30 @@ fun WeightScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit,
                 val progress = weightProgress(state.weights.first().kg, kg, target).toFloat()
                 Text("Target ${target.one()} kg: ${(progress * 100).roundToInt()}% of the way")
                 LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun Bars(title: String, days: List<Long>, values: Map<Long, Long>, unit: String, color: Color) {
+    val shown = days.map { values[it] ?: 0L }
+    val logged = shown.filter { it > 0 }
+    Bento {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = Muted)
+        if (logged.isEmpty()) {
+            Text("Nothing in the last ${days.size} days.", color = Muted)
+            return@Bento
+        }
+        val average = logged.average().roundToInt()
+        Text("$average $unit", style = Metric.copy(fontSize = 24.sp))
+        Text("average of days with data, highest ${logged.max()}", style = MaterialTheme.typography.bodySmall, color = Muted)
+        Canvas(Modifier.fillMaxWidth().height(72.dp).semantics { contentDescription = "$title, average $average $unit" }) {
+            val slot = size.width / shown.size
+            val top = logged.max().toFloat()
+            shown.forEachIndexed { i, v ->
+                val h = size.height * v / top
+                drawRoundRect(color, Offset(slot * i + slot * .15f, size.height - h), Size(slot * .7f, h), CornerRadius(slot * .2f))
             }
         }
     }

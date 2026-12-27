@@ -8,4 +8,5 @@
 - [x] `:domain` logic with unit tests
 - [x] `:app`: Today, food scan, exercise, water, body, settings, Health Connect, workers, widget
 - [x] JVM tests, lint, debug APK, screenshots
+- [x] 0.2.0: glass themes, voted fixes and features, movement reminder
 - [ ] Verify on the real phone and band: Health Connect data, Gemini Nano, cloud scan, barcode, notifications, TTS, widget

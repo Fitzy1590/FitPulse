@@ -3,6 +3,8 @@ package com.fitzy.fitpulse
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.work.testing.WorkManagerTestInitHelper
 import org.junit.Rule
@@ -26,6 +28,9 @@ class SmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun everyTabOpens() {
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Skip for now").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Skip for now").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(Tab.MOVE.label).fetchSemanticsNodes().isNotEmpty() }
         compose.mainClock.autoAdvance = false
         Tab.entries.forEach {
             compose.onAllNodesWithText(it.label).onLast().performClick()

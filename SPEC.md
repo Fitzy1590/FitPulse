@@ -51,3 +51,6 @@ Option A (full suite), Obsidian Bento theme, cloud food fallback.
 
 ## Unknown
 Phone model and band model.
+
+## 0.2.0 (owner's vote, 2026-12-27)
+Slate Glass default with Obsidian, Ember and Frost Light options (Haze blur). Fixes F1 to F4. Features: calorie and macro budget, gram portions with recent and favourite foods, meal editing and past days, Trends tab, routines and workout history, sleep and resting heart rate, widget actions, paced water reminders and first-run setup. Movement reminder with a user-set interval (15 to 480 minutes). The exercise list now holds 51 moves, which replaces the seed of 15 above. Database version 2 (additive migration).

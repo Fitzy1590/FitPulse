@@ -1,6 +1,5 @@
 package com.fitzy.fitpulse.domain
 
-import java.time.Instant
 import java.time.LocalTime
 import kotlin.random.Random
 import kotlin.test.Test
@@ -48,15 +47,17 @@ class DomainTest {
     }
 
     @Test fun reminders() {
-        val now = Instant.parse("2026-01-01T12:00:00Z")
-        assertTrue(shouldAlertSedentary(10, now.minusSeconds(600), now))
-        assertFalse(shouldAlertSedentary(10, now.minusSeconds(3600), now))
-        assertFalse(shouldAlertSedentary(null, now, now))
-        assertFalse(shouldAlertSedentary(50, now, now))
         val start = LocalTime.of(22, 0)
         val end = LocalTime.of(7, 0)
         assertTrue(isQuiet(LocalTime.of(23, 0), start, end))
         assertFalse(isQuiet(LocalTime.of(12, 0), start, end))
-        assertFalse(shouldRemindWater(3000, 3000, quiet = false))
+        assertTrue(shouldNudgeToMove(null, quiet = false))
+        assertTrue(shouldNudgeToMove(10, quiet = false))
+        assertFalse(shouldNudgeToMove(50, quiet = false))
+        assertFalse(shouldNudgeToMove(null, quiet = true))
+        assertFalse(shouldRemindWater(3000, 3000, quiet = false, hour = 21.9))
+        assertTrue(shouldRemindWater(500, 3000, quiet = false, hour = 14.5))
+        assertFalse(shouldRemindWater(1400, 3000, quiet = false, hour = 14.5))
+        assertFalse(shouldRemindWater(0, 3000, quiet = false, hour = 7.0))
     }
 }
