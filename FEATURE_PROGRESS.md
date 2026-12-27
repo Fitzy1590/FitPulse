@@ -1,6 +1,8 @@
 # Progress
 - [x] Skill ingestion (`docs/SKILLS.md`)
 - [x] Phase 1 audit (`docs/AUDIT.md`)
-- [ ] SPEC.md final (draft; waiting on the rest of the brief)
-- [ ] VOTING_CARD.html (waiting on the rest of the brief)
-- [ ] Application code (gated)
+- [x] Path-scoped rules, settings, build hook
+- [x] SPEC.md and ARCHITECTURE.md
+- [x] VOTING_CARD.html
+- [ ] Owner's vote
+- [ ] Phase 2 application code (gated on the vote)

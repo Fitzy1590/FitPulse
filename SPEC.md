@@ -1,22 +1,53 @@
-# FitPulse specification (draft)
+# FitPulse specification
 
-Draft built from the first part of the brief. The brief was cut off in Section 0, so later requirements are missing.
+Package `com.fitzy.fitpulse`. Native Android, Kotlin, Jetpack Compose, Material 3. Built from the owner's full brief.
 
-## Features and acceptance
-| Feature | Done when |
-|---|---|
-| Food photo calories | A photo gives an editable estimate; unsupported devices can still log manually. |
-| Band sync | Steps, sleep, heart rate and workouts read from Health Connect, with last-sync time shown. |
-| Home exercises | Random equipment-free deck with a demo per exercise; banned ones never appear; favorites can be filtered. |
-| Trajectory | Weight history charted; BMI and BMR calculated (Mifflin-St Jeor proposed). |
-| Hydration | Reminders adjust to intake so far and respect quiet hours. |
-| Sedentary alerts | WorkManager alert after inactivity, suppressed when data is stale. |
+## Gate
+Phase 2 (application code) starts only after the owner picks an option on `VOTING_CARD.html`.
+
+## 1. Exercise engine (`feature/exercise`)
+- Room seed of 15: Wall Sits, Jumping Jacks, Desk Stretches, Bodyweight Squats, High Knees, Chair Dips, Plank Holds, Glute Bridges, Mountain Climbers, Arm Circles, Standing Calf Raises, Lunges, Side Planks, Bicycle Crunches, Doorway Chest Stretch.
+- Flags `is_favorite`, `is_banned`. Favorites form a priority deck; banned exercises are never rolled.
+- Demo per exercise (Compose Canvas or Lottie), muscle overlay, form steps, timer with `TextToSpeech` counts.
+- Accept: 1,000 seeded rolls contain no banned item.
+
+## 2. Food scanner (`feature/nutrition`)
+- CameraX capture, multi-item parse with Gemini Nano (ML Kit Prompt API) where `checkStatus()` allows.
+- Contract: `meal_name`, `estimated_calories`, `carbs_g`, `protein_g`, `fat_g`, `volume_cm3`, `confidence_score`.
+- Portion slider 0.5x to 2.0x, meal history, barcode fallback with Google Code Scanner.
+- Fallback for unsupported phones: open decision 1. Manual entry always works.
+- Accept: invalid JSON never saves; slider rescales calories and macros.
+
+## 3. Health Connect (`core/healthconnect`)
+- Read `ActiveCaloriesBurnedRecord`, `StepsRecord`, `HeartRateRecord`, `ExerciseSessionRecord`.
+- Net calories = consumed (logged) - active burned - BMR.
+- BMR is a full day, so before evening the figure is low. Label it "against full-day BMR".
+- Accept: missing data shows "no data", not 0.
+
+## 4. Weight, BMI, BMR (`feature/weight`)
+- BMR = 10 x kg + 6.25 x cm - 5 x age + 5 (male) or - 161 (female).
+- BMI = kg / m^2. Bands: <18.5, 18.5 to <25, 25 to <30, 30 and up.
+- 30 and 90 day charts (Compose Canvas), target weight progress.
+- Accept: unit tests for formulas and boundaries.
+
+## 5. Hydration (`feature/water`)
+- Goal mL = kg x 35 + active workout minutes x 10.
+- Quick add 250, 500, 750, custom; wave fill; reminders stop at goal and in quiet hours.
+
+## 6. Sedentary alerts (`core/notifications`)
+- Hourly `PeriodicWorkRequest`; alert when the last 60 minutes hold fewer than 50 steps.
+- No alert when step data is stale or absent. Vibration comes from the notification channel.
+- Timing is approximate: Android may defer the job.
+
+## 7. UI (`ui/theme`)
+- Obsidian bento by default: background `#0B0E14`, emerald `#10B981`, water `#00F2FE`. The voting card may change it.
+- Edge-to-edge, Glance widgets, touch targets 48dp (covers the brief's 44dp minimum).
 
 ## Open decisions
-1. Food scanning engine: on-device only, or with a cloud fallback (needs a key and sends photos off the phone).
-2. Exercise demo media source.
-3. Distribution: personal sideload or Google Play.
-4. Visual direction (voting card).
+1. Food fallback without Gemini Nano. Recommended: manual entry and barcode only. A cloud VLM or FatSecret needs a key held by a server (never in the APK), may cost money and sends data off the phone, so "zero cloud costs" would not hold.
+2. Barcode nutrition source: Google Code Scanner returns the code only. Proposed: Open Food Facts (sends the barcode off the phone).
+3. Demo art. Recommended: original Compose Canvas figures.
+4. Distribution: sideload or Google Play.
 
 ## Unknown
-Phone model, band model, and everything after the cut-off in the brief.
+Phone model and band model.

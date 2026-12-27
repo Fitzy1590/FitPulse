@@ -15,5 +15,10 @@ Tags: ESTABLISHED, PLAUSIBLE, UNCERTAIN, UNKNOWN.
 6. **Exercise demos.** ESTABLISHED: free-exercise-db text data is public domain (Unlicense). Its README says not to assume the images are. A count of `dist/exercises.json` found 191 "body only" exercises, mostly with two still JPGs and no animation. The demo media source is therefore an open decision. Source: https://github.com/yuhonas/free-exercise-db
 7. **Toolchain.** ESTABLISHED from the drjacky template, not checked against Google's release pages: AGP 9.3.1, Kotlin 2.3.21, Compose BOM 2026.06.01, WorkManager 2.11.2, compile/target SDK 37. Re-verify before the first build.
 
+## Findings from the full brief
+8. **Background vibration.** ESTABLISHED: background vibration needs vibration attributes and only attentional haptics are supported. Use the notification channel. Source: https://developer.android.com/develop/ui/views/haptics/haptics-apis
+9. **Active calories.** UNCERTAIN: the one Mi Fitness guide checked does not list active calories among shared types. Verify in Health Connect on the phone.
+10. **Cost.** PLAUSIBLE: a cloud or FatSecret fallback needs a server-held key, which contradicts "zero cloud costs".
+
 ## Proposed architecture
-Single `app` module with feature packages; split into modules only when build time or boundaries call for it. Compose, Material 3, Navigation 3, ViewModel with StateFlow, Room, DataStore, Hilt, WorkManager, CameraX, Health Connect. minSdk 28, which covers Health Connect and the Prompt API.
+See `ARCHITECTURE.md`.
