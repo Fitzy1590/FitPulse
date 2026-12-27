@@ -31,4 +31,13 @@ class RemoteTest {
         assertEquals(0.0, weightProgress(90.0, 95.0, 80.0))
         assertEquals(1.0, weightProgress(60.0, 72.0, 70.0))
     }
+
+    @Test fun timerCuesSkipWhatDoesNotFit() {
+        assertEquals(listOf("20 seconds left", "10 seconds left", "5 seconds left", "3", "2", "1"), (29 downTo 0).mapNotNull { timerCue(it, 30) })
+        assertEquals(listOf("10 seconds left", "5 seconds left", "3", "2", "1"), (20 downTo 0).mapNotNull { timerCue(it, 20) })
+    }
+
+    @Test fun everyExerciseHasACategory() {
+        assertEquals(seedExercises.map { it.name }.toSet(), exerciseCategories.keys)
+    }
 }

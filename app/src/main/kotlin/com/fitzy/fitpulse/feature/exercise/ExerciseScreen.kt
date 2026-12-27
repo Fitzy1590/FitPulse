@@ -1,5 +1,13 @@
 package com.fitzy.fitpulse.feature.exercise
 
+import com.fitzy.fitpulse.domain.timerCue
+import com.fitzy.fitpulse.domain.exerciseCategories
+import com.fitzy.fitpulse.domain.Category
+import com.fitzy.fitpulse.R
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.padding
+import android.media.MediaPlayer
 import com.fitzy.fitpulse.ui.theme.TileHigh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Box
@@ -80,10 +88,29 @@ fun ExerciseScreen(
         FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
         if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
         // Favorites first, banned last.
-        exercises
+        val shown = exercises
             .filter { !favoritesOnly || it.isFavorite }
-            .sortedWith(compareBy({ it.isBanned }, { !it.isFavorite }, { it.name }))
+            .sortedWith(
+                compareBy(
+                    { exerciseCategories[it.name]?.effort }, { exerciseCategories[it.name]?.area },
+                    { it.isBanned }, { !it.isFavorite }, { it.name },
+                ),
+            )
+        var last: Category? = null
+        shown
             .forEach {
+                val category = exerciseCategories[it.name]
+                if (category != null && category.effort != last?.effort) {
+                    Text(
+                        "${category.effort.name.lowercase().replaceFirstChar(Char::uppercase)} effort",
+                        Modifier.padding(top = 8.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                if (category != null && category != last) {
+                    Text(category.area, style = MaterialTheme.typography.labelLarge, color = Muted)
+                }
+                last = category
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { open = it.name }
                         .alpha(if (it.isBanned) 0.5f else 1f),
@@ -137,7 +164,13 @@ private fun Timer(name: String) {
     var running by remember(name) { mutableStateOf(false) }
     var left by remember(name) { mutableIntStateOf(SECONDS) }
     val speech = remember { TextToSpeech(context.applicationContext) { } }
-    DisposableEffect(Unit) { onDispose { speech.shutdown() } }
+    val chime = remember { MediaPlayer.create(context.applicationContext, R.raw.timer_done) }
+    DisposableEffect(Unit) {
+        onDispose {
+            speech.shutdown()
+            chime?.release()
+        }
+    }
     fun say(text: String) {
         speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
     }
@@ -147,8 +180,10 @@ private fun Timer(name: String) {
         while (left > 0) {
             delay(1000)
             left--
-            if (left in 1..3 || (left > 0 && left % 10 == 0)) say("$left")
+            timerCue(left, SECONDS)?.let(::say)
         }
+        chime?.start()
+        delay(1200) // let the chime finish before speaking
         say("Done. Nice work.")
         running = false
     }

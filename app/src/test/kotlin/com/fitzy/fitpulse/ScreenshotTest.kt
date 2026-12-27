@@ -11,6 +11,8 @@ import com.fitzy.fitpulse.core.prefs.Settings
 import com.fitzy.fitpulse.feature.exercise.DemoFigure
 import com.fitzy.fitpulse.feature.exercise.ExerciseScreen
 import com.fitzy.fitpulse.feature.exercise.demos
+import com.fitzy.fitpulse.feature.exercise.Figure
+import androidx.compose.foundation.layout.size
 import com.fitzy.fitpulse.domain.MealEstimate
 import com.fitzy.fitpulse.feature.nutrition.NutritionScreen
 import com.fitzy.fitpulse.feature.nutrition.Review
@@ -33,6 +35,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -84,9 +87,19 @@ class ScreenshotTest {
     @Test fun todayEmpty() = shot("today-empty") { TodayScreen(UiState(), {}, {}) }
     @Test fun detail() {
         compose.setContent { FitPulseTheme { Surface { ExerciseScreen(seedEntities(), { _, _ -> }, { _, _ -> }) } } }
-        compose.onNodeWithText("Bodyweight Squats").performClick()
+        compose.onNodeWithText("Bodyweight Squats").performScrollTo().performClick()
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(500)
         compose.onRoot().captureRoboImage("build/screenshots/detail.png")
+    }
+    @Test fun filmstrip() {
+        compose.setContent {
+            Column {
+                demos.values.forEach { demo ->
+                    Row { listOf(0f, 0.25f, 0.5f, 0.75f).forEach { Figure(demo, { it }, true, Modifier.size(102.dp, 58.dp)) } }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/screenshots/filmstrip.png")
     }
 }
