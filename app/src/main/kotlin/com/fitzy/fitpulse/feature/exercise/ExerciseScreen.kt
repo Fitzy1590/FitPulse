@@ -1,5 +1,11 @@
 package com.fitzy.fitpulse.feature.exercise
 
+import com.fitzy.fitpulse.ui.theme.TileHigh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -148,7 +154,14 @@ private fun Timer(name: String) {
     }
     Bento {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("${left}s", style = Metric.copy(fontSize = 32.sp))
+            // Ring empties as the set runs.
+            val remaining by animateFloatAsState(left / SECONDS.toFloat(), tween(1000, easing = LinearEasing), label = "timer")
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    { remaining }, Modifier.size(88.dp), color = Amber, strokeWidth = 8.dp, trackColor = TileHigh,
+                )
+                Text("${left}s", style = Metric.copy(fontSize = 24.sp))
+            }
             Button({
                 if (!running && left == 0) left = SECONDS
                 running = !running

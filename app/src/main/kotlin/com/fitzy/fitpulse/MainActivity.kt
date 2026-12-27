@@ -1,5 +1,6 @@
 package com.fitzy.fitpulse
 
+import androidx.compose.animation.Crossfade
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -100,13 +101,13 @@ private fun Root(viewModel: AppViewModel, startInSettings: Boolean) {
                 if (wanted.isNotEmpty()) health.launch(wanted)
             }, modifier)
         } else {
-            when (tab) {
+            Crossfade(tab, label = "tab") { shown -> when (shown) {
                 Tab.TODAY -> TodayScreen(state, { settings = true }, { tab = it }, modifier)
                 Tab.FOOD -> NutritionScreen(state, viewModel::deleteMeal, modifier)
                 Tab.MOVE -> ExerciseScreen(state.exercises, viewModel::favorite, viewModel::ban, modifier)
                 Tab.WATER -> WaterScreen(state, viewModel::addWater, viewModel::undoWater, modifier)
                 Tab.BODY -> WeightScreen(state, viewModel::logWeight, { settings = true }, modifier)
-            }
+            } }
         }
     }
 }

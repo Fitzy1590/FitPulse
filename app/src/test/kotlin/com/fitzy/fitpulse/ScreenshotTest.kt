@@ -31,6 +31,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -56,7 +58,7 @@ class ScreenshotTest {
     private fun shot(name: String, content: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false
         compose.setContent { FitPulseTheme { Surface { content() } } }
-        compose.mainClock.advanceTimeBy(1000)
+        compose.mainClock.advanceTimeBy(1500)
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
@@ -80,4 +82,11 @@ class ScreenshotTest {
     @Config(sdk = [35], application = SmokeApp::class, qualifiers = "w411dp-h891dp-xhdpi")
     @Test fun food() = shot("food") { NutritionScreen(state, {}) }
     @Test fun todayEmpty() = shot("today-empty") { TodayScreen(UiState(), {}, {}) }
+    @Test fun detail() {
+        compose.setContent { FitPulseTheme { Surface { ExerciseScreen(seedEntities(), { _, _ -> }, { _, _ -> }) } } }
+        compose.onNodeWithText("Bodyweight Squats").performClick()
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("build/screenshots/detail.png")
+    }
 }

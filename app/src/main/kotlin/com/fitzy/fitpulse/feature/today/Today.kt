@@ -1,5 +1,11 @@
 package com.fitzy.fitpulse.feature.today
 
+import com.fitzy.fitpulse.ui.rise
+import com.fitzy.fitpulse.ui.reveal
+import com.fitzy.fitpulse.ui.countUp
+import com.fitzy.fitpulse.ui.PulseLine
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,11 +51,14 @@ fun TodayScreen(state: UiState, onSettings: () -> Unit, onOpen: (Tab) -> Unit, m
     Page("Today", modifier, action = {
         IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings and Health Connect") }
     }) {
-        Bento {
-            Text("Net calories", style = MaterialTheme.typography.labelLarge, color = Muted)
+        Bento(Modifier.rise(0)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Net calories", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = Muted)
+                PulseLine(Modifier.size(72.dp, 24.dp))
+            }
             val net = state.netKcal?.roundToInt()
             Text(
-                net?.toString() ?: "No data",
+                if (net != null) "${countUp(net)}" else "No data",
                 style = Metric.copy(fontSize = if (net != null) 56.sp else 28.sp),
                 color = if (net != null) Emerald else Muted,
                 maxLines = 1,
@@ -68,17 +77,17 @@ fun TodayScreen(state: UiState, onSettings: () -> Unit, onOpen: (Tab) -> Unit, m
                 Term("BMR", state.bmrKcal?.roundToInt()?.toString() ?: "–", Modifier.weight(1f))
             }
         }
-        Bento(Modifier.fillMaxWidth().clickable(onClickLabel = "Open water") { onOpen(Tab.WATER) }) {
+        Bento(Modifier.fillMaxWidth().rise(1).clickable(onClickLabel = "Open water") { onOpen(Tab.WATER) }) {
             val goal = state.waterGoal
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Stat("Water", "${state.waterMl}", goal?.let { "of $it mL" } ?: "mL. Log a weight to set a goal.", Azure)
+                    Stat("Water", "${countUp(state.waterMl)}", goal?.let { "of $it mL" } ?: "mL. Log a weight to set a goal.", Azure)
                 }
                 if (goal != null) Ring((state.waterMl / goal.toFloat()).coerceIn(0f, 1f))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Bento(Modifier.weight(1f)) { Stat("Steps", health.steps?.toString() ?: "–", if (health.steps == null) "no data" else "today") }
+        Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Bento(Modifier.weight(1f)) { Stat("Steps", health.steps?.let { countUp(it.toInt()).toString() } ?: "–", if (health.steps == null) "no data" else "today") }
             Bento(Modifier.weight(1f)) { Stat("Heart rate", health.heartRate?.toString() ?: "–", if (health.heartRate == null) "no data" else "bpm, latest") }
         }
         val sync = health.lastSync?.let { DateTimeFormatter.ofPattern("HH:mm").format(it.atZone(ZoneId.systemDefault())) }
@@ -107,11 +116,12 @@ private fun Term(label: String, value: String, modifier: Modifier) {
 /** Decorative: the numbers beside it say the same. */
 @Composable
 private fun Ring(fill: Float) {
+    val shown by animateFloatAsState(fill * reveal(150).value, label = "ring")
     Canvas(Modifier.size(88.dp)) {
         val width = 10.dp.toPx()
         val inset = Offset(width / 2, width / 2)
         val arc = Size(size.width - width, size.height - width)
         drawArc(TileHigh, 0f, 360f, false, inset, arc, style = Stroke(width))
-        drawArc(Azure, -90f, 360f * fill, false, inset, arc, style = Stroke(width, cap = StrokeCap.Round))
+        drawArc(Azure, -90f, 360f * shown, false, inset, arc, style = Stroke(width, cap = StrokeCap.Round))
     }
 }

@@ -1,5 +1,8 @@
 package com.fitzy.fitpulse.feature.weight
 
+import com.fitzy.fitpulse.ui.reveal
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.runtime.key
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +96,7 @@ private fun Chart(all: List<WeightEntity>, days: Int, target: Double?) {
     val low = values.min() - 1
     val high = values.max() + 1
     Text("${high.one()} kg", color = Muted)
+    val drawn by key(days) { reveal() }
     Canvas(
         Modifier.fillMaxWidth().height(180.dp)
             .semantics { contentDescription = "Weight from ${points.first().kg.one()} to ${points.last().kg.one()} kilograms" },
@@ -102,8 +106,10 @@ private fun Chart(all: List<WeightEntity>, days: Int, target: Double?) {
         target?.let {
             drawLine(Amber, Offset(0f, y(it)), Offset(size.width, y(it)), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f)))
         }
-        points.zipWithNext { a, b -> drawLine(Emerald, at(a), at(b), 3.dp.toPx()) }
-        points.forEach { drawCircle(Emerald, 4.dp.toPx(), at(it)) }
+        clipRect(right = size.width * drawn + 4.dp.toPx(), top = -8.dp.toPx(), bottom = size.height + 8.dp.toPx()) {
+            points.zipWithNext { a, b -> drawLine(Emerald, at(a), at(b), 3.dp.toPx()) }
+            points.forEach { drawCircle(Emerald, 4.dp.toPx(), at(it)) }
+        }
     }
     Text("${low.one()} kg", color = Muted)
     target?.let { Text("Dashed line: target ${it.one()} kg", style = MaterialTheme.typography.bodySmall, color = Amber) }
