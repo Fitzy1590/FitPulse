@@ -151,7 +151,7 @@ fun SettingsScreen(
         }
         Bento {
             Text("Theme", style = MaterialTheme.typography.titleLarge)
-            Choices(Palette.entries, Palette.entries.firstOrNull { it.name == s.theme }, { it.label }) { onSave(s.copy(theme = it.name)) }
+            Choices(Palette.entries, Palette.of(s.theme), { it.label }) { onSave(s.copy(theme = it.name)) }
         }
         Bento {
             Text("Profile", style = MaterialTheme.typography.titleLarge)

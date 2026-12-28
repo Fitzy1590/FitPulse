@@ -16,34 +16,61 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.fitzy.fitpulse.R
 
+private fun variable(res: Int) = FontFamily(
+    listOf(400, 500, 600, 700, 800).map {
+        Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
+    },
+)
+
+private val bricolage = variable(R.font.bricolage)
+private val figtree = variable(R.font.figtree)
+private val fraunces = variable(R.font.fraunces)
+private val urbanist = variable(R.font.urbanist)
+private val nunito = variable(R.font.nunito)
+
+/** What is drawn behind the panels. */
+enum class Scene { PULSE, RINGS, EMBERS, BUBBLES }
+
+/** A theme is colours, a pair of typefaces, a corner radius and a backdrop. */
 enum class Palette(
     val label: String,
     val background: Color, val ink: Color, val muted: Color,
     val accent: Color, val water: Color, val heat: Color, val onAccent: Color,
-    /** Solid fill behind dialogs and fields, the frosted panel tint, its edge, and the backdrop shapes. */
+    /** Solid fill behind dialogs, the frosted panel tint, its edge, and the backdrop shapes. */
     val tile: Color, val glass: Color, val edge: Color, val shape: Color,
+    val display: FontFamily, val body: FontFamily,
+    val radius: Int, val scene: Scene,
     val light: Boolean = false,
 ) {
     SLATE(
-        "Slate Glass", Color(0xFF0F172A), Color(0xFFE8EEF7), Color(0xFFA3B1C6),
+        "Slate Glass", Color(0xFF0F172A), Color(0xFFEEF2FA), Color(0xFFA9B6CC),
         Color(0xFF10B981), Color(0xFF00F2FE), Color(0xFFF59E0B), Color(0xFF04150F),
         Color(0xFF1B2540), Color(0x14FFFFFF), Color(0x24FFFFFF), Color(0xFF1E3A5F),
+        bricolage, figtree, 28, Scene.PULSE,
     ),
-    OBSIDIAN(
-        "Obsidian", Color(0xFF07090E), Color(0xFFE8EEF7), Color(0xFF98A4B8),
-        Color(0xFF10B981), Color(0xFF00F2FE), Color(0xFFF59E0B), Color(0xFF04150F),
-        Color(0xFF151A23), Color(0x0FFFFFFF), Color(0x1FFFFFFF), Color(0xFF0D3B33),
+    NEON(
+        "Neon Pulse", Color(0xFF02060A), Color(0xFFEAFBFF), Color(0xFF8FB3BD),
+        Color(0xFF1CFF9A), Color(0xFF00F2FE), Color(0xFFFFC857), Color(0xFF02140C),
+        Color(0xFF0A1A20), Color(0x0FCFFFFF), Color(0x3300F2FE), Color(0xFF063A40),
+        urbanist, urbanist, 32, Scene.RINGS,
     ),
     EMBER(
-        "Ember", Color(0xFF171310), Color(0xFFF6EFE7), Color(0xFFB9AB9C),
-        Color(0xFFF59E0B), Color(0xFF5ED0C5), Color(0xFFF0764A), Color(0xFF1C1100),
-        Color(0xFF261F1A), Color(0x14FFFFFF), Color(0x24FFFFFF), Color(0xFF4A2A12),
+        "Ember", Color(0xFF1A1210), Color(0xFFFBEFE4), Color(0xFFC3AC9A),
+        Color(0xFFFF9E45), Color(0xFF6FD6C8), Color(0xFFFF6B4A), Color(0xFF241000),
+        Color(0xFF2A1D18), Color(0x17FFE2CC), Color(0x26FFD2AD), Color(0xFF52230F),
+        fraunces, figtree, 16, Scene.EMBERS,
     ),
     FROST(
-        "Frost Light", Color(0xFFE7EEF4), Color(0xFF0D1B2A), Color(0xFF475A70),
+        "Frost", Color(0xFFEAF1F7), Color(0xFF12213A), Color(0xFF4A5C78),
         Color(0xFF047857), Color(0xFF0369A1), Color(0xFFB45309), Color(0xFFFFFFFF),
-        Color(0xFFFFFFFF), Color(0x8CFFFFFF), Color(0xE6FFFFFF), Color(0xFFBFD9D2), light = true,
-    ),
+        Color(0xFFFFFFFF), Color(0x99FFFFFF), Color(0xF2FFFFFF), Color(0xFFC3DCEB),
+        nunito, nunito, 36, Scene.BUBBLES, light = true,
+    );
+
+    companion object {
+        /** Saved names from older versions fall back to the closest theme. */
+        fun of(name: String) = entries.firstOrNull { it.name == name } ?: if (name == "OBSIDIAN") NEON else SLATE
+    }
 }
 
 /** Snapshot state, so screens and canvases redraw when the user picks another theme. */
@@ -57,26 +84,18 @@ val Amber get() = palette.heat
 val Ink get() = palette.ink
 val Muted get() = palette.muted
 
-private fun variable(res: Int) = FontFamily(
-    listOf(400, 600, 700).map {
-        Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
-    },
-)
+/** Large figures such as calories and water. Equal-width digits keep them steady while counting. */
+val Metric get() = TextStyle(fontFamily = palette.display, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
 
-private val outfit = variable(R.font.outfit)
-private val mono = variable(R.font.jetbrains_mono)
-
-/** Large figures such as calories and water. */
-val Metric = TextStyle(fontFamily = mono, fontWeight = FontWeight.SemiBold)
-
-private fun TextStyle.ui() = copy(fontFamily = outfit)
-
-private val type = Typography().run {
+private fun type(p: Palette) = Typography().run {
+    fun TextStyle.head() = copy(fontFamily = p.display, fontWeight = FontWeight.Bold)
+    fun TextStyle.body() = copy(fontFamily = p.body)
     copy(
-        headlineMedium = headlineMedium.ui(), headlineSmall = headlineSmall.ui(),
-        titleLarge = titleLarge.ui(), titleMedium = titleMedium.ui(), titleSmall = titleSmall.ui(),
-        bodyLarge = bodyLarge.ui(), bodyMedium = bodyMedium.ui(), bodySmall = bodySmall.ui(),
-        labelLarge = labelLarge.ui(), labelMedium = labelMedium.ui(), labelSmall = labelSmall.ui(),
+        headlineMedium = headlineMedium.head(), headlineSmall = headlineSmall.head(),
+        titleLarge = titleLarge.head(), titleMedium = titleMedium.copy(fontFamily = p.body, fontWeight = FontWeight.SemiBold),
+        titleSmall = titleSmall.body(), bodyLarge = bodyLarge.body(), bodyMedium = bodyMedium.body(), bodySmall = bodySmall.body(),
+        labelLarge = labelLarge.copy(fontFamily = p.body, fontWeight = FontWeight.SemiBold),
+        labelMedium = labelMedium.body(), labelSmall = labelSmall.body(),
     )
 }
 
@@ -92,4 +111,4 @@ private fun scheme(p: Palette) = (if (p.light) lightColorScheme() else darkColor
 
 @Composable
 fun FitPulseTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = scheme(palette), typography = type, content = content)
+    MaterialTheme(colorScheme = scheme(palette), typography = type(palette), content = content)

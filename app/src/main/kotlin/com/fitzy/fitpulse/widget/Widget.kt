@@ -39,7 +39,7 @@ class FitWidget : GlanceAppWidget() {
         val since = app.startOfToday()
         val water = app.dao.waterSince(since).first()
         val theme = app.prefs.settings.first().theme
-        val colors = Palette.entries.firstOrNull { it.name == theme } ?: Palette.SLATE
+        val colors = Palette.of(theme)
         val kcal = app.dao.meals().first().filter { it.atMillis >= since }.sumOf { it.calories }
         val steps = app.health.snapshot().steps
         provideContent {

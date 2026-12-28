@@ -107,11 +107,14 @@ class ScreenshotTest {
     @Config(sdk = [35], application = SmokeApp::class, qualifiers = "w411dp-h891dp-xhdpi")
     @Test fun food() = shot("food") { NutritionScreen(state) }
     @Test fun setup() = shot("setup") { SetupScreen(UiState(loaded = true), {}, {}, {}) }
-    @Test fun todayFrost() {
-        palette = Palette.FROST
-        shot("today-frost") { TodayScreen(state, {}, {}) }
+    @Test fun todayFrost() = themed(Palette.FROST)
+    private fun themed(p: Palette) {
+        palette = p
+        shot("today-${p.name.lowercase()}") { TodayScreen(state, {}, {}) }
         palette = Palette.SLATE
     }
+    @Test fun todayNeon() = themed(Palette.NEON)
+    @Test fun todayEmber() = themed(Palette.EMBER)
     @Test fun todayEmpty() = shot("today-empty") { TodayScreen(UiState(), {}, {}) }
     @Test fun detail() {
         compose.setContent { FitPulseTheme { Surface { ExerciseScreen(seedEntities(), { _, _ -> }, { _, _ -> }) } } }

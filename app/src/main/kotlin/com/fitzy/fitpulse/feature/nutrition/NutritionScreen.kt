@@ -9,6 +9,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
+import com.fitzy.fitpulse.R
+import com.fitzy.fitpulse.ui.theme.Emerald
+import com.fitzy.fitpulse.ui.theme.Metric
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -100,12 +108,12 @@ fun NutritionScreen(
         else -> Page("Food", modifier) {
             if (current is Scan.Failed) Bento { Text(current.message) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ day-- }) { Text("Earlier") }
+                IconButton({ day-- }) { Icon(painterResource(R.drawable.ic_prev), contentDescription = "Earlier day") }
                 Text(
                     if (day == state.today) "Today" else dayFormat.format(LocalDate.ofEpochDay(day)),
                     Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge,
                 )
-                TextButton({ day++ }, enabled = day < state.today) { Text("Later") }
+                IconButton({ day++ }, enabled = day < state.today) { Icon(painterResource(R.drawable.ic_next), contentDescription = "Later day") }
             }
             Button({
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -129,9 +137,19 @@ fun NutritionScreen(
             else Text("${meals.sumOf { it.calories }} kcal in total", color = Muted)
             meals.forEach { meal ->
                 Bento(Modifier.clickable(onClickLabel = "Edit meal") { viewModel.show(Scan.Review(null, meal)) }) {
-                    Text(meal.name, style = MaterialTheme.typography.titleMedium)
-                    Text("${meal.calories} kcal" + (meal.grams?.let { ", ${it.roundToInt()} g" } ?: "") + ". C ${meal.carbsG.one()} g, P ${meal.proteinG.one()} g, F ${meal.fatG.one()} g")
-                    Text(timeFormat.format(Instant.ofEpochMilli(meal.atMillis).atZone(ZoneId.systemDefault())), color = Muted)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(meal.name, style = MaterialTheme.typography.titleMedium)
+                            val time = timeFormat.format(Instant.ofEpochMilli(meal.atMillis).atZone(ZoneId.systemDefault()))
+                            Text(time + (meal.grams?.let { ", ${it.roundToInt()} g" } ?: ""), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        Text("${meal.calories}", style = Metric.copy(fontSize = 28.sp), color = Emerald)
+                        Text(" kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    Text(
+                        "Protein ${meal.proteinG.one()} g   Carbs ${meal.carbsG.one()} g   Fat ${meal.fatG.one()} g",
+                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                    )
                 }
             }
 

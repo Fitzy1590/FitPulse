@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             SideEffect {
-                if (state.loaded) palette = Palette.entries.firstOrNull { it.name == state.settings.theme } ?: Palette.SLATE
+                if (state.loaded) palette = Palette.of(state.settings.theme)
                 WindowCompat.getInsetsController(window, window.decorView).run {
                     isAppearanceLightStatusBars = palette.light
                     isAppearanceLightNavigationBars = palette.light
@@ -155,6 +156,11 @@ private fun Root(viewModel: AppViewModel, state: UiState, startInSettings: Boole
                                     onClick = { tab = it; settings = false },
                                     icon = { Icon(painterResource(it.icon), contentDescription = null) },
                                     label = { Text(it.label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = palette.onAccent, indicatorColor = palette.accent,
+                                        selectedTextColor = palette.ink, unselectedIconColor = palette.muted,
+                                        unselectedTextColor = palette.muted,
+                                    ),
                                 )
                             }
                         }
