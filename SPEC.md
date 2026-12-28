@@ -59,3 +59,7 @@ Slate Glass default with Obsidian, Ember and Frost Light options (Haze blur). Fi
 - No monospaced or computer-style fonts. Each theme has its own colours, typefaces, corner radius and backdrop.
 - Slate Glass (Bricolage Grotesque, Figtree), Neon Pulse (Urbanist), Ember (Fraunces, Figtree), Frost (Nunito). Replaces the Outfit and JetBrains Mono rule.
 - A saved "OBSIDIAN" theme maps to Neon Pulse.
+
+## 0.3.1 calories
+- Each move shows estimated kcal per 30 s: MET (2024 Adult Compendium) x 3.5 x kg / 200 / 2. Latest weight, else 70 kg.
+- Flame marks the highest-burning Light moves (requested by the user).

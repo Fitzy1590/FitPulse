@@ -14,3 +14,6 @@
 ## 0.3.0 (design pass)
 - Done: new typefaces, four themed looks, calorie gauge, stat icons, filled fields, meal rows, icon day stepper.
 - Not tried on a phone.
+
+## 0.3.1
+- Done: calories per move, flame markers. Not tried on a phone.

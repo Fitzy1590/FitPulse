@@ -67,6 +67,8 @@ import com.fitzy.fitpulse.ui.Page
 import com.fitzy.fitpulse.ui.theme.Amber
 import com.fitzy.fitpulse.ui.theme.Metric
 import com.fitzy.fitpulse.ui.theme.Muted
+import com.fitzy.fitpulse.domain.exerciseKcal
+import com.fitzy.fitpulse.domain.topLightBurner
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
@@ -83,6 +85,7 @@ fun ExerciseScreen(
     onWorkout: (String, Int) -> Unit = { _, _ -> },
     wanted: String? = null,
     onOpened: () -> Unit = {},
+    weightKg: Double? = null,
 ) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
@@ -109,7 +112,7 @@ fun ExerciseScreen(
     }
     if (current != null) {
         Page(current.name, modifier) {
-            Detail(current, onFavorite, onBan, { onWorkout(current.name, SECONDS) }) { open = null }
+            Detail(current, weightKg, onFavorite, onBan, { onWorkout(current.name, SECONDS) }) { open = null }
         }
         return
     }
@@ -130,6 +133,12 @@ fun ExerciseScreen(
         ) { Text("Pick an exercise for me") }
         FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
         if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
+        Text(
+            "Calories are estimates per $SECONDS seconds for " +
+                (if (weightKg == null) "a 70 kg adult" else "your latest weight") +
+                ". 🔥 marks the light moves that burn the most.",
+            style = MaterialTheme.typography.bodySmall, color = Muted,
+        )
         // Favorites first, banned last.
         val shown = exercises
             .filter { !favoritesOnly || it.isFavorite }
@@ -168,8 +177,9 @@ fun ExerciseScreen(
                         DemoThumbnail(demo, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Tile))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(it.name, style = MaterialTheme.typography.titleMedium)
+                        Text(it.name + if (topLightBurner(it.name)) " 🔥" else "", style = MaterialTheme.typography.titleMedium)
                         Text(demos[it.name]?.muscles.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        kcalText(it.name, weightKg)?.let { kcal -> Text(kcal, style = MaterialTheme.typography.labelLarge, color = Amber) }
                     }
                     val tag = if (it.isBanned) "Banned" else if (it.isFavorite) "Favorite" else null
                     if (tag != null) Text(tag, style = MaterialTheme.typography.labelLarge, color = if (it.isBanned) Muted else Emerald)
@@ -178,9 +188,13 @@ fun ExerciseScreen(
     }
 }
 
+private fun kcalText(name: String, kg: Double?): String? =
+    exerciseKcal(name, kg ?: 70.0, SECONDS)?.let { "About %.1f kcal".format(it) }
+
 @Composable
 private fun Detail(
     exercise: ExerciseEntity,
+    weightKg: Double?,
     onFavorite: (String, Boolean) -> Unit,
     onBan: (String, Boolean) -> Unit,
     onDone: () -> Unit,
@@ -194,6 +208,14 @@ private fun Detail(
             Text(demo.muscles, color = Amber)
         }
         Bento { demo.steps.forEachIndexed { i, step -> Text("${i + 1}. $step") } }
+    }
+    kcalText(exercise.name, weightKg)?.let {
+        Text("$it in $SECONDS seconds", style = MaterialTheme.typography.titleMedium)
+        Text(
+            (if (weightKg == null) "For a 70 kg adult. Log your weight for your own figure. " else "For your latest weight. ") +
+                "Estimate from the 2024 Compendium of Physical Activities.",
+            style = MaterialTheme.typography.bodySmall, color = Muted,
+        )
     }
     Timer(exercise.name, onDone)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

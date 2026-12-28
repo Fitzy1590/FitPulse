@@ -182,6 +182,7 @@ private fun Root(viewModel: AppViewModel, state: UiState, startInSettings: Boole
                                 state.exercises, viewModel::favorite, viewModel::ban, modifier,
                                 workouts = state.workouts, onWorkout = viewModel::logWorkout,
                                 wanted = exercise, onOpened = { exercise = null },
+                                weightKg = state.weightKg,
                             )
                             Tab.WATER -> WaterScreen(state, viewModel::addWater, viewModel::undoWater, modifier)
                             Tab.TRENDS -> TrendsScreen(state, viewModel::logWeight, { settings = true }, modifier)
