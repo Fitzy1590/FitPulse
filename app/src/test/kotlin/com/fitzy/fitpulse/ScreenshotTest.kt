@@ -20,7 +20,19 @@ import com.fitzy.fitpulse.ui.Page
 import com.fitzy.fitpulse.feature.settings.SettingsScreen
 import com.fitzy.fitpulse.feature.today.TodayScreen
 import com.fitzy.fitpulse.feature.water.WaterScreen
-import com.fitzy.fitpulse.feature.weight.WeightScreen
+import com.fitzy.fitpulse.feature.trends.TrendsScreen
+import com.fitzy.fitpulse.feature.setup.SetupScreen
+import com.fitzy.fitpulse.core.database.MealEntity
+import com.fitzy.fitpulse.core.database.WaterEntity
+import com.fitzy.fitpulse.domain.Sex
+import com.fitzy.fitpulse.ui.Backdrop
+import com.fitzy.fitpulse.ui.LocalHaze
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import androidx.compose.runtime.CompositionLocalProvider
+import com.fitzy.fitpulse.ui.theme.Palette
+import com.fitzy.fitpulse.ui.theme.palette
+import androidx.compose.foundation.layout.Box
 import com.fitzy.fitpulse.ui.theme.FitPulseTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -51,23 +63,33 @@ class ScreenshotTest {
 
     private val today = LocalDate.now().toEpochDay()
     private val state = UiState(
-        settings = Settings(heightCm = 178.0, ageYears = 34, targetKg = 80.0),
+        settings = Settings(heightCm = 178.0, ageYears = 34, targetKg = 80.0, sex = Sex.MALE, onboarded = true),
         exercises = seedEntities(),
         weights = listOf(20L to 88.4, 14L to 87.1, 9L to 86.6, 4L to 85.2, 0L to 84.7).map { WeightEntity(today - it.first, it.second) },
-        waterMl = 1500,
-        health = HealthSnapshot(true, true, 6412, 320.0, 72, 20, 100, Instant.now()),
+        water = listOf(WaterEntity(ml = 1500, atMillis = System.currentTimeMillis())),
+        meals = listOf(MealEntity(1, "Chicken salad", 420, 18.5, 42.0, 14.2, System.currentTimeMillis())),
+        steps = (0L..6L).associate { today - it to 4000 + it * 700 },
+        health = HealthSnapshot(true, true, 6412, 320.0, 72, 20, 100, Instant.now(), 410, 58),
     )
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false
-        compose.setContent { FitPulseTheme { Surface { content() } } }
+        compose.setContent {
+            FitPulseTheme {
+                val haze = rememberHazeState()
+                Box {
+                    Backdrop(Modifier.hazeSource(haze))
+                    CompositionLocalProvider(LocalHaze provides haze) { content() }
+                }
+            }
+        }
         compose.mainClock.advanceTimeBy(1500)
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
     @Test fun today() = shot("today") { TodayScreen(state, {}, {}) }
     @Test fun water() = shot("water") { WaterScreen(state, {}, {}) }
-    @Test fun body() = shot("body") { WeightScreen(state, {}, {}) }
+    @Test fun body() = shot("body") { TrendsScreen(state, {}, {}) }
     @Test fun settings() = shot("settings") { SettingsScreen(state, {}, {}, {}) }
     @Test fun move() = shot("move") {
         ExerciseScreen(listOf(ExerciseEntity("Lunges", isFavorite = true)) + seedEntities().take(6), { _, _ -> }, { _, _ -> })
@@ -80,10 +102,19 @@ class ScreenshotTest {
         }
     }
     @Test fun review() = shot("review") {
-        Page("Check meal") { Review(MealEstimate("Chicken salad", 420, 18.5, 42.0, 14.2, 350.0, 0.9), { _, _, _, _, _ -> }, {}) }
+        Page("Check meal") { Review(MealEstimate("Chicken salad", 420, 18.5, 42.0, 14.2, 350.0, 0.9), { _, _ -> }, {}) }
     }
     @Config(sdk = [35], application = SmokeApp::class, qualifiers = "w411dp-h891dp-xhdpi")
-    @Test fun food() = shot("food") { NutritionScreen(state, {}) }
+    @Test fun food() = shot("food") { NutritionScreen(state) }
+    @Test fun setup() = shot("setup") { SetupScreen(UiState(loaded = true), {}, {}, {}) }
+    @Test fun todayFrost() = themed(Palette.FROST)
+    private fun themed(p: Palette) {
+        palette = p
+        shot("today-${p.name.lowercase()}") { TodayScreen(state, {}, {}) }
+        palette = Palette.SLATE
+    }
+    @Test fun todayNeon() = themed(Palette.NEON)
+    @Test fun todayEmber() = themed(Palette.EMBER)
     @Test fun todayEmpty() = shot("today-empty") { TodayScreen(UiState(), {}, {}) }
     @Test fun detail() {
         compose.setContent { FitPulseTheme { Surface { ExerciseScreen(seedEntities(), { _, _ -> }, { _, _ -> }) } } }

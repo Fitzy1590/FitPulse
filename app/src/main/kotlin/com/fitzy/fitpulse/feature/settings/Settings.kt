@@ -1,10 +1,15 @@
 package com.fitzy.fitpulse.feature.settings
 
+import android.Manifest
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -14,25 +19,79 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fitzy.fitpulse.UiState
 import com.fitzy.fitpulse.core.prefs.Settings
+import com.fitzy.fitpulse.domain.MOVE_MINUTES
+import com.fitzy.fitpulse.domain.Pace
 import com.fitzy.fitpulse.domain.Sex
 import com.fitzy.fitpulse.ui.Bento
+import com.fitzy.fitpulse.ui.Choices
 import com.fitzy.fitpulse.ui.Field
 import com.fitzy.fitpulse.ui.Page
 import com.fitzy.fitpulse.ui.number
+import com.fitzy.fitpulse.ui.theme.Amber
 import com.fitzy.fitpulse.ui.theme.Muted
+import com.fitzy.fitpulse.ui.theme.Palette
+import java.time.LocalDate
 
 private const val PRIVACY =
-    "FitPulse stores your weight, meals, water and settings on this phone only. It reads steps, active calories, " +
-        "heart rate and exercise sessions from Health Connect and does not write or upload them. If you allow cloud " +
-        "analysis, meal photos are sent to Google's Gemini API with your own key. Barcode lookup sends the barcode " +
-        "number to Open Food Facts. There are no ads or analytics of our own. Figures are estimates, not medical advice. " +
-        "Uninstalling the app deletes its data."
+    "FitPulse stores your weight, meals, water, workouts and settings on this phone only. It reads steps, active " +
+        "calories, heart rate, sleep and exercise sessions from Health Connect and does not write or upload them. If you " +
+        "allow cloud analysis, meal photos are sent to Google's Gemini API with your own key. Barcode lookup sends the " +
+        "barcode number to Open Food Facts. A backup file goes only where you save it and is not encrypted. There are no " +
+        "ads or analytics of our own. Figures are estimates, not medical advice. Uninstalling the app deletes its data."
+
+private fun Double?.text() = this?.toString()?.removeSuffix(".0").orEmpty()
+
+/** Profile form state, shared by first-run setup and Settings. */
+class Profile(s: Settings) {
+    var height by mutableStateOf(s.heightCm.text())
+    var age by mutableStateOf(s.ageYears?.toString().orEmpty())
+    var target by mutableStateOf(s.targetKg.text())
+    var budget by mutableStateOf(s.budgetKcal?.toString().orEmpty())
+    var sex by mutableStateOf(s.sex)
+    var pace by mutableStateOf(s.pace)
+    var error by mutableStateOf<String?>(null)
+
+    /** The settings with this form applied, or null with [error] set when a value is out of range. */
+    fun apply(to: Settings): Settings? {
+        fun read(text: String, name: String, range: ClosedFloatingPointRange<Double>): Double? {
+            if (text.isBlank()) return null
+            val value = text.number()
+            if (value == null || value !in range) {
+                error = "$name must be between ${range.start.toInt()} and ${range.endInclusive.toInt()}."
+            }
+            return value
+        }
+        error = null
+        val cm = read(height, "Height", 80.0..250.0)
+        val years = read(age, "Age", 13.0..120.0)
+        val kg = read(target, "Target weight", 20.0..400.0)
+        val kcal = read(budget, "Calorie budget", 1200.0..6000.0)
+        if (error != null) return null
+        return to.copy(heightCm = cm, ageYears = years?.toInt(), targetKg = kg, budgetKcal = kcal?.toInt(), sex = sex, pace = pace)
+    }
+}
+
+@Composable
+fun rememberProfile(s: Settings) = remember(s.heightCm, s.ageYears, s.targetKg, s.budgetKcal, s.sex, s.pace) { Profile(s) }
+
+@Composable
+fun ProfileFields(p: Profile) {
+    Field("Height (cm)", p.height, { p.height = it })
+    Field("Age (years)", p.age, { p.age = it })
+    Text("Sex, used for the BMR formula", color = Muted)
+    Choices(Sex.entries, p.sex, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { p.sex = it }
+    Text("Weight goal", color = Muted)
+    Choices(Pace.entries, p.pace, { it.label }) { p.pace = it }
+    Field("Target weight (kg)", p.target, { p.target = it })
+    Field("Own daily calorie budget (optional)", p.budget, { p.budget = it })
+}
 
 @Composable
 fun SettingsScreen(
@@ -41,33 +100,73 @@ fun SettingsScreen(
     onKey: (String) -> Unit,
     onHealth: () -> Unit,
     modifier: Modifier = Modifier,
+    notice: String? = null,
+    onExport: (Uri) -> Unit = {},
+    onRestore: (Uri) -> Unit = {},
 ) {
     val s = state.settings
-    var height by remember(s.heightCm) { mutableStateOf(s.heightCm?.toString()?.removeSuffix(".0").orEmpty()) }
-    var age by remember(s.ageYears) { mutableStateOf(s.ageYears?.toString().orEmpty()) }
-    var target by remember(s.targetKg) { mutableStateOf(s.targetKg?.toString()?.removeSuffix(".0").orEmpty()) }
+    val profile = rememberProfile(s)
     var model by remember(s.model) { mutableStateOf(s.model) }
     var key by remember { mutableStateOf("") }
+    var minutes by rememberSaveable(s.moveMinutes) { mutableStateOf(s.moveMinutes.toString()) }
+    var restore by remember { mutableStateOf<Uri?>(null) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(onExport) }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restore = it }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    fun askToNotify() {
+        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    restore?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { restore = null },
+            title = { Text("Replace your logs?") },
+            text = { Text("Restoring replaces the meals, weights, water and workouts on this phone with the backup's.") },
+            confirmButton = { TextButton({ onRestore(uri); restore = null }) { Text("Replace") } },
+            dismissButton = { TextButton({ restore = null }) { Text("Cancel") } },
+        )
+    }
     Page("Settings", modifier) {
         Bento {
-            Text("Profile", style = MaterialTheme.typography.titleLarge)
-            Field("Height (cm)", height, { height = it })
-            Field("Age (years)", age, { age = it })
-            Field("Target weight (kg)", target, { target = it })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Sex.entries.forEach {
-                    FilterChip(s.sex == it, { onSave(s.copy(sex = it)) }, { Text(it.name.lowercase().replaceFirstChar(Char::uppercase)) })
-                }
+            Text("Movement reminder", style = MaterialTheme.typography.titleLarge)
+            Toggle("Remind me to stand up and exercise", s.sedentaryAlerts) {
+                if (it) askToNotify()
+                onSave(s.copy(sedentaryAlerts = it))
             }
-            Button({
-                onSave(
-                    s.copy(
-                        heightCm = height.number()?.takeIf { it in 80.0..250.0 },
-                        ageYears = age.number()?.toInt()?.takeIf { it in 5..120 },
-                        targetKg = target.number()?.takeIf { it in 20.0..400.0 },
-                    ),
-                )
-            }) { Text("Save profile") }
+            if (s.sedentaryAlerts) {
+                Choices(listOf(30, 45, 60, 90), s.moveMinutes, { "$it min" }) { onSave(s.copy(moveMinutes = it)) }
+                val wanted = minutes.toIntOrNull()?.takeIf { it in MOVE_MINUTES }
+                Field("Every (minutes, ${MOVE_MINUTES.first} to ${MOVE_MINUTES.last})", minutes, { minutes = it })
+                OutlinedButton({ onSave(s.copy(moveMinutes = wanted!!)) }, enabled = wanted != null && wanted != s.moveMinutes) {
+                    Text("Set interval")
+                }
+                Text("Skipped if you have already been walking. Quiet from 22:00 to 07:00. Android may deliver it a few minutes late.", color = Muted)
+            }
+        }
+        Bento {
+            Text("Water", style = MaterialTheme.typography.titleLarge)
+            Toggle("Water reminders when behind pace", s.waterReminders) {
+                if (it) askToNotify()
+                onSave(s.copy(waterReminders = it))
+            }
+        }
+        Bento {
+            Text("Theme", style = MaterialTheme.typography.titleLarge)
+            Choices(Palette.entries, Palette.of(s.theme), { it.label }) { onSave(s.copy(theme = it.name)) }
+        }
+        Bento {
+            Text("Profile", style = MaterialTheme.typography.titleLarge)
+            ProfileFields(profile)
+            profile.error?.let { Text(it, color = Amber) }
+            Button({ profile.apply(s)?.let(onSave) }) { Text("Save profile") }
+        }
+        Bento {
+            Text("Backup", style = MaterialTheme.typography.titleLarge)
+            Text("A file with your logs and profile. Your API key is not included.", color = Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ export.launch("fitpulse-backup-${LocalDate.now()}.json") }) { Text("Save backup") }
+                OutlinedButton({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Restore") }
+            }
+            notice?.let { Text(it) }
         }
         Bento {
             Text("Health Connect", style = MaterialTheme.typography.titleLarge)
@@ -78,7 +177,7 @@ fun SettingsScreen(
         }
         Bento {
             Text("Cloud food scan", style = MaterialTheme.typography.titleLarge)
-            Text("Used when the phone cannot analyse photos itself. Google's usage limits and charges apply to your key.", color = Muted)
+            Text("Used when the phone cannot analyse photos itself. Google's usage limits and charges apply to your key. On the free tier Google may use what you send to improve its products.", color = Muted)
             Toggle("Send meal photos to Google", s.cloudConsent) { onSave(s.copy(cloudConsent = it)) }
             Field(if (s.hasKey) "Key saved. Enter a new one to replace it" else "Gemini API key", key, { key = it }, numeric = false)
             Row {
@@ -87,12 +186,6 @@ fun SettingsScreen(
             }
             Field("Model", model, { model = it }, numeric = false)
             OutlinedButton({ onSave(s.copy(model = model)) }, enabled = model != s.model) { Text("Save model") }
-        }
-        Bento {
-            Text("Reminders", style = MaterialTheme.typography.titleLarge)
-            Toggle("Water reminders", s.waterReminders) { onSave(s.copy(waterReminders = it)) }
-            Toggle("Movement nudges", s.sedentaryAlerts) { onSave(s.copy(sedentaryAlerts = it)) }
-            Text("Quiet from 22:00 to 07:00. Android may delay reminders.", color = Muted)
         }
         Bento {
             Text("Privacy policy", style = MaterialTheme.typography.titleLarge)

@@ -1,6 +1,17 @@
 package com.fitzy.fitpulse.feature.exercise
 
 import com.fitzy.fitpulse.domain.timerCue
+import com.fitzy.fitpulse.core.database.WorkoutEntity
+import com.fitzy.fitpulse.domain.Effort
+import com.fitzy.fitpulse.domain.REST_SECONDS
+import com.fitzy.fitpulse.domain.WORK_SECONDS
+import com.fitzy.fitpulse.domain.routine
+import com.fitzy.fitpulse.ui.Choices
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalView
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import com.fitzy.fitpulse.domain.exerciseCategories
 import com.fitzy.fitpulse.domain.Category
 import com.fitzy.fitpulse.R
@@ -56,6 +67,8 @@ import com.fitzy.fitpulse.ui.Page
 import com.fitzy.fitpulse.ui.theme.Amber
 import com.fitzy.fitpulse.ui.theme.Metric
 import com.fitzy.fitpulse.ui.theme.Muted
+import com.fitzy.fitpulse.domain.exerciseKcal
+import com.fitzy.fitpulse.domain.topLightBurner
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
@@ -68,18 +81,51 @@ fun ExerciseScreen(
     onBan: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     random: Random = Random.Default,
+    workouts: List<WorkoutEntity> = emptyList(),
+    onWorkout: (String, Int) -> Unit = { _, _ -> },
+    wanted: String? = null,
+    onOpened: () -> Unit = {},
+    weightKg: Double? = null,
 ) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var moves by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var minutes by rememberSaveable { mutableIntStateOf(10) }
+    // Held here so the list keeps its place while a detail or routine is open.
+    val scroll = rememberScrollState()
+    LaunchedEffect(wanted) {
+        if (wanted != null) {
+            open = wanted
+            moves = emptyList()
+            onOpened()
+        }
+    }
     val pool = exercises.map { Exercise(it.name, it.isFavorite, it.isBanned) }
     val current = exercises.firstOrNull { it.name == open }
-    BackHandler(current != null) { open = null }
+    BackHandler(current != null || moves.isNotEmpty()) { open = null; moves = emptyList() }
 
-    if (current != null) {
-        Page(current.name, modifier) { Detail(current, onFavorite, onBan) { open = null } }
+    if (moves.isNotEmpty()) {
+        Page("Routine", modifier) {
+            Routine(moves, { seconds -> onWorkout("Routine, ${moves.size} moves", seconds) }) { moves = emptyList() }
+        }
         return
     }
-    Page("Move", modifier) {
+    if (current != null) {
+        Page(current.name, modifier) {
+            Detail(current, weightKg, onFavorite, onBan, { onWorkout(current.name, SECONDS) }) { open = null }
+        }
+        return
+    }
+    Page("Move", modifier, scroll = scroll) {
+        Bento {
+            Text("Routine", style = MaterialTheme.typography.titleLarge)
+            Choices(listOf(5, 10, 20), minutes, { "$it min" }) { minutes = it }
+            Text("${WORK_SECONDS} seconds each with ${REST_SECONDS} seconds rest, favorites first.", color = Muted)
+            Button(
+                { moves = routine(pool.filter { exerciseCategories[it.name]?.effort != Effort.HARD }, minutes, random) },
+                Modifier.fillMaxWidth(),
+            ) { Text("Start routine") }
+        }
         Button(
             { open = roll(pool, random, favoritesOnly)?.name },
             Modifier.fillMaxWidth(),
@@ -87,6 +133,12 @@ fun ExerciseScreen(
         ) { Text("Pick an exercise for me") }
         FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
         if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
+        Text(
+            "Calories are estimates per $SECONDS seconds for " +
+                (if (weightKg == null) "a 70 kg adult" else "your latest weight") +
+                ". 🔥 marks the light moves that burn the most.",
+            style = MaterialTheme.typography.bodySmall, color = Muted,
+        )
         // Favorites first, banned last.
         val shown = exercises
             .filter { !favoritesOnly || it.isFavorite }
@@ -96,6 +148,10 @@ fun ExerciseScreen(
                     { it.isBanned }, { !it.isFavorite }, { it.name },
                 ),
             )
+        workouts.take(3).forEach {
+            val on = DateTimeFormatter.ofPattern("EEE HH:mm").format(Instant.ofEpochMilli(it.atMillis).atZone(ZoneId.systemDefault()))
+            Text("Done: ${it.name}, $on", style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
         var last: Category? = null
         shown
             .forEach {
@@ -121,8 +177,9 @@ fun ExerciseScreen(
                         DemoThumbnail(demo, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Tile))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(it.name, style = MaterialTheme.typography.titleMedium)
+                        Text(it.name + if (topLightBurner(it.name)) " 🔥" else "", style = MaterialTheme.typography.titleMedium)
                         Text(demos[it.name]?.muscles.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        kcalText(it.name, weightKg)?.let { kcal -> Text(kcal, style = MaterialTheme.typography.labelLarge, color = Amber) }
                     }
                     val tag = if (it.isBanned) "Banned" else if (it.isFavorite) "Favorite" else null
                     if (tag != null) Text(tag, style = MaterialTheme.typography.labelLarge, color = if (it.isBanned) Muted else Emerald)
@@ -131,11 +188,16 @@ fun ExerciseScreen(
     }
 }
 
+private fun kcalText(name: String, kg: Double?): String? =
+    exerciseKcal(name, kg ?: 70.0, SECONDS)?.let { "About %.1f kcal".format(it) }
+
 @Composable
 private fun Detail(
     exercise: ExerciseEntity,
+    weightKg: Double?,
     onFavorite: (String, Boolean) -> Unit,
     onBan: (String, Boolean) -> Unit,
+    onDone: () -> Unit,
     onBack: () -> Unit,
 ) {
     val demo = demos[exercise.name]
@@ -147,7 +209,15 @@ private fun Detail(
         }
         Bento { demo.steps.forEachIndexed { i, step -> Text("${i + 1}. $step") } }
     }
-    Timer(exercise.name)
+    kcalText(exercise.name, weightKg)?.let {
+        Text("$it in $SECONDS seconds", style = MaterialTheme.typography.titleMedium)
+        Text(
+            (if (weightKg == null) "For a 70 kg adult. Log your weight for your own figure. " else "For your latest weight. ") +
+                "Estimate from the 2024 Compendium of Physical Activities.",
+            style = MaterialTheme.typography.bodySmall, color = Muted,
+        )
+    }
+    Timer(exercise.name, onDone)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ onFavorite(exercise.name, !exercise.isFavorite) }) {
             Text(if (exercise.isFavorite) "Remove favorite" else "Add favorite")
@@ -159,10 +229,10 @@ private fun Detail(
 }
 
 @Composable
-private fun Timer(name: String) {
+private fun Timer(name: String, onDone: () -> Unit) {
     val context = LocalContext.current
-    var running by remember(name) { mutableStateOf(false) }
-    var left by remember(name) { mutableIntStateOf(SECONDS) }
+    var running by rememberSaveable(name) { mutableStateOf(false) }
+    var left by rememberSaveable(name) { mutableIntStateOf(SECONDS) }
     val speech = remember { TextToSpeech(context.applicationContext) { } }
     val chime = remember { MediaPlayer.create(context.applicationContext, R.raw.timer_done) }
     DisposableEffect(Unit) {
@@ -182,6 +252,7 @@ private fun Timer(name: String) {
             left--
             timerCue(left, SECONDS)?.let(::say)
         }
+        onDone()
         chime?.start()
         delay(1200) // let the chime finish before speaking
         say("Done. Nice work.")
@@ -203,5 +274,64 @@ private fun Timer(name: String) {
             }) { Text(if (running) "Pause" else "Start timer") }
             TextButton({ running = false; left = SECONDS }) { Text("Reset") }
         }
+    }
+}
+
+/** Work and rest alternate until the last move. The screen stays on. */
+@Composable
+private fun Routine(moves: List<String>, onDone: (Int) -> Unit, onExit: () -> Unit) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var resting by rememberSaveable { mutableStateOf(false) }
+    var left by rememberSaveable { mutableIntStateOf(WORK_SECONDS) }
+    var paused by rememberSaveable { mutableStateOf(false) }
+    var done by rememberSaveable { mutableStateOf(false) }
+    val speech = remember { TextToSpeech(context.applicationContext) { } }
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose {
+            view.keepScreenOn = false
+            speech.shutdown()
+        }
+    }
+    fun say(text: String) {
+        speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+    }
+    LaunchedEffect(paused, done) {
+        while (!paused && !done) {
+            delay(1000)
+            left--
+            if (left > 0) {
+                if (!resting) timerCue(left, WORK_SECONDS)?.let(::say)
+            } else if (index == moves.lastIndex && !resting) {
+                done = true
+                onDone(moves.size * WORK_SECONDS)
+                say("Routine done. Nice work.")
+            } else if (!resting) {
+                resting = true
+                left = REST_SECONDS
+                say("Rest. Next, ${moves[index + 1]}")
+            } else {
+                index++
+                resting = false
+                left = WORK_SECONDS
+                say("Start ${moves[index]}")
+            }
+        }
+    }
+    if (done) {
+        Text("Routine done", style = MaterialTheme.typography.headlineSmall)
+        Button(onExit, Modifier.fillMaxWidth()) { Text("Back to Move") }
+        return
+    }
+    val shown = if (resting) moves[index + 1] else moves[index]
+    Text("Move ${index + 1} of ${moves.size}", color = Muted)
+    Text(if (resting) "Rest. Next: $shown" else shown, style = MaterialTheme.typography.headlineSmall)
+    demos[shown]?.let { Bento { DemoFigure(shown, it) } }
+    Text("${left}s", style = Metric.copy(fontSize = 56.sp), color = if (resting) Muted else Amber)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button({ paused = !paused }) { Text(if (paused) "Resume" else "Pause") }
+        OutlinedButton(onExit) { Text("Stop") }
     }
 }

@@ -9,16 +9,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
+import com.fitzy.fitpulse.R
+import com.fitzy.fitpulse.ui.theme.Emerald
+import com.fitzy.fitpulse.ui.theme.Metric
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextAlign
+import com.fitzy.fitpulse.epochDayOf
+import java.time.LocalDate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,15 +63,18 @@ import kotlin.math.roundToInt
 
 private fun Double.one() = String.format(Locale.US, "%.1f", this)
 
+private val dayFormat = DateTimeFormatter.ofPattern("EEE d MMM")
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+
 @Composable
 fun NutritionScreen(
     state: UiState,
-    onDelete: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NutritionViewModel = viewModel(),
 ) {
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var day by rememberSaveable { mutableLongStateOf(state.today) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.show(if (it) Scan.Camera else Scan.Failed("Camera access was denied. You can still enter meals by hand."))
     }
@@ -72,11 +91,30 @@ fun NutritionScreen(
             Text("Working on it")
             TextButton({ viewModel.show(Scan.Idle) }) { Text("Hide") }
         }
-        is Scan.Review -> Page("Check meal", modifier) {
-            Review(current.meal, viewModel::save) { viewModel.show(Scan.Idle) }
+        is Scan.Review -> Page(if (current.editing == null) "Check meal" else "Edit meal", modifier) {
+            val editing = current.editing
+            // A meal added while looking at a past day lands on that day.
+            val at = editing?.atMillis ?: atDay(day, state.today)
+            val name = editing?.name ?: current.meal?.name
+            Review(
+                current.meal ?: editing?.estimate(),
+                { meal, favorite -> viewModel.save(meal.copy(id = editing?.id ?: 0, atMillis = at), favorite) },
+                { viewModel.show(Scan.Idle) },
+                favorite = state.foods.any { it.name == name },
+                confidence = current.meal?.confidence?.takeIf { it < 1.0 },
+                onDelete = editing?.let { { viewModel.delete(it.id) } },
+            )
         }
         else -> Page("Food", modifier) {
             if (current is Scan.Failed) Bento { Text(current.message) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ day-- }) { Icon(painterResource(R.drawable.ic_prev), contentDescription = "Earlier day") }
+                Text(
+                    if (day == state.today) "Today" else dayFormat.format(LocalDate.ofEpochDay(day)),
+                    Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge,
+                )
+                IconButton({ day++ }, enabled = day < state.today) { Icon(painterResource(R.drawable.ic_next), contentDescription = "Later day") }
+            }
             Button({
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                     viewModel.show(Scan.Camera)
@@ -93,59 +131,146 @@ fun NutritionScreen(
                 OutlinedButton({ viewModel.show(Scan.Review(null)) }, Modifier.weight(1f)) { Text("Enter by hand") }
             }
             Text("Barcode lookup sends the number to Open Food Facts.", style = MaterialTheme.typography.bodySmall, color = Muted)
-            MealHistory(state.meals, onDelete)
-        }
-    }
-}
 
-@Composable
-private fun MealHistory(meals: List<MealEntity>, onDelete: (Long) -> Unit) {
-    if (meals.isEmpty()) Text("No meals logged yet.", color = Muted)
-    val format = DateTimeFormatter.ofPattern("d MMM, HH:mm")
-    meals.forEach { meal ->
-        Bento {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(meal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton({ onDelete(meal.id) }) { Text("Delete") }
+            val meals = state.meals.filter { epochDayOf(it.atMillis) == day }
+            if (meals.isEmpty()) Text("No meals logged.", color = Muted)
+            else Text("${meals.sumOf { it.calories }} kcal in total", color = Muted)
+            meals.forEach { meal ->
+                Bento(Modifier.clickable(onClickLabel = "Edit meal") { viewModel.show(Scan.Review(null, meal)) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(meal.name, style = MaterialTheme.typography.titleMedium)
+                            val time = timeFormat.format(Instant.ofEpochMilli(meal.atMillis).atZone(ZoneId.systemDefault()))
+                            Text(time + (meal.grams?.let { ", ${it.roundToInt()} g" } ?: ""), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        Text("${meal.calories}", style = Metric.copy(fontSize = 28.sp), color = Emerald)
+                        Text(" kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    Text(
+                        "Protein ${meal.proteinG.one()} g   Carbs ${meal.carbsG.one()} g   Fat ${meal.fatG.one()} g",
+                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                    )
+                }
             }
-            Text("${meal.calories} kcal. C ${meal.carbsG.one()} g, P ${meal.proteinG.one()} g, F ${meal.fatG.one()} g")
-            Text(format.format(Instant.ofEpochMilli(meal.atMillis).atZone(ZoneId.systemDefault())), color = Muted)
+
+            val favorites = state.foods
+            val recent = state.meals.map { it.asFood() }.distinctBy { it.name }.filter { r -> favorites.none { it.name == r.name } }.take(5)
+            val again = favorites + recent
+            if (again.isNotEmpty()) {
+                Text("Log again", style = MaterialTheme.typography.titleLarge)
+                again.forEach { food ->
+                    Bento(Modifier.clickable(onClickLabel = "Log ${food.name}") {
+                        viewModel.save(
+                            MealEntity(0, food.name, food.calories, food.carbsG, food.proteinG, food.fatG, atDay(day, state.today), food.grams),
+                        )
+                    }) {
+                        Text(food.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${food.calories} kcal" + (food.grams?.let { ", ${it.roundToInt()} g" } ?: "") +
+                                if (favorites.any { it.name == food.name }) ". Favourite" else "",
+                            color = Muted,
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/** Every value is editable before saving. The slider rescales the original estimate. */
+/** Now for today; midday for a past day. */
+private fun atDay(day: Long, today: Long): Long =
+    if (day == today) System.currentTimeMillis()
+    else LocalDate.ofEpochDay(day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+private fun MealEntity.estimate() = MealEstimate(name, calories, carbsG, proteinG, fatG, 0.0, 1.0, grams)
+
+/**
+ * Every value is editable before saving. Changing the portion scales whatever is in the fields,
+ * including typed corrections. Values that are kept per unit avoid rounding drift.
+ */
 @Composable
 internal fun Review(
     meal: MealEstimate?,
-    onSave: (String, Int, Double, Double, Double) -> Unit,
+    /** The second value is the new favourite state, or null when the user did not change it. */
+    onSave: (MealEntity, Boolean?) -> Unit,
     onCancel: () -> Unit,
+    favorite: Boolean = false,
+    confidence: Double? = meal?.confidence,
+    onDelete: (() -> Unit)? = null,
 ) {
-    var portion by remember(meal) { mutableFloatStateOf(1f) }
-    var name by remember(meal) { mutableStateOf(meal?.name.orEmpty()) }
-    val shown = meal?.scaled(portion.toDouble())
-    var calories by remember(shown) { mutableStateOf(shown?.calories?.toString().orEmpty()) }
-    var carbs by remember(shown) { mutableStateOf(shown?.carbsG?.one().orEmpty()) }
-    var protein by remember(shown) { mutableStateOf(shown?.proteinG?.one().orEmpty()) }
-    var fat by remember(shown) { mutableStateOf(shown?.fatG?.one().orEmpty()) }
+    val weighed = meal?.grams != null
+    var name by rememberSaveable(meal) { mutableStateOf(meal?.name.orEmpty()) }
+    var grams by rememberSaveable(meal) { mutableStateOf(meal?.grams?.roundToInt()?.toString().orEmpty()) }
+    var factor by rememberSaveable(meal) { mutableDoubleStateOf(1.0) }
+    var star by rememberSaveable(meal) { mutableStateOf(favorite) }
+    val calories = scaledField(meal, meal?.calories?.toDouble(), factor, whole = true)
+    val carbs = scaledField(meal, meal?.carbsG, factor)
+    val protein = scaledField(meal, meal?.proteinG, factor)
+    val fat = scaledField(meal, meal?.fatG, factor)
+    fun portion(next: Double) {
+        factor = next
+        listOf(calories, carbs, protein, fat).forEach { it.rescale(next) }
+    }
 
-    if (meal != null) {
-        Text("Estimate, confidence ${(meal.confidence * 100).roundToInt()}%", color = Muted)
-        Text("Portion ${portion.toDouble().one()}x")
-        val slider = rememberSliderState(value = 1f, trackRange = 0.5f..2f)
-        Slider(slider, { slider.value = it; portion = (it * 10).roundToInt() / 10f })
+    if (confidence != null) Text("Estimate, confidence ${(confidence * 100).roundToInt()}%", color = Muted)
+    if (weighed) {
+        Field("Amount (g)", grams, { text ->
+            grams = text
+            text.number()?.takeIf { it in 1.0..5000.0 }?.let { portion(it / meal!!.grams!!) }
+        })
+    } else if (meal != null) {
+        Text("Portion ${factor.one()}x")
+        val slider = rememberSliderState(value = factor.toFloat(), trackRange = 0.5f..2f)
+        Slider(slider, { slider.value = it; portion((it * 10).roundToInt() / 10.0) })
     }
     Field("Meal", name, { name = it }, numeric = false)
-    Field("Calories (kcal)", calories, { calories = it })
-    Field("Carbs (g)", carbs, { carbs = it })
-    Field("Protein (g)", protein, { protein = it })
-    Field("Fat (g)", fat, { fat = it })
-    val kcal = calories.number()?.takeIf { it <= 20_000 }
+    Field("Calories (kcal)", calories.text, { calories.type(it, factor) })
+    Field("Carbs (g)", carbs.text, { carbs.type(it, factor) })
+    Field("Protein (g)", protein.text, { protein.type(it, factor) })
+    Field("Fat (g)", fat.text, { fat.type(it, factor) })
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Save as favourite", Modifier.weight(1f))
+        Switch(star, { star = it })
+    }
+    val kcal = calories.text.number()?.takeIf { it <= 20_000 }
+    val amount = grams.number()?.takeIf { it in 1.0..5000.0 }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
-            { onSave(name.trim(), kcal!!.roundToInt(), carbs.number() ?: 0.0, protein.number() ?: 0.0, fat.number() ?: 0.0) },
-            enabled = name.isNotBlank() && kcal != null,
+            {
+                onSave(
+                    MealEntity(
+                        0, name.trim(), kcal!!.roundToInt(), carbs.text.number() ?: 0.0, protein.text.number() ?: 0.0,
+                        fat.text.number() ?: 0.0, 0, if (weighed) amount else null,
+                    ),
+                    star.takeIf { it != favorite },
+                )
+            },
+            enabled = name.isNotBlank() && kcal != null && (!weighed || amount != null),
         ) { Text("Save meal") }
-        OutlinedButton(onCancel) { Text("Discard") }
+        OutlinedButton(onCancel) { Text(if (onDelete == null) "Discard" else "Cancel") }
+        if (onDelete != null) TextButton(onDelete) { Text("Delete") }
     }
+}
+
+/** A number field whose value follows the portion. */
+private class Scaled(private val base: MutableState<Double?>, private val shown: MutableState<String>, private val whole: Boolean) {
+    val text get() = shown.value
+
+    fun type(value: String, factor: Double) {
+        shown.value = value
+        base.value = value.number()?.div(factor)
+    }
+
+    fun rescale(factor: Double) {
+        base.value?.let { shown.value = format(it * factor, whole) }
+    }
+}
+
+private fun format(value: Double, whole: Boolean) = if (whole) value.roundToInt().toString() else value.one()
+
+@Composable
+private fun scaledField(key: Any?, initial: Double?, factor: Double, whole: Boolean = false): Scaled {
+    val base = rememberSaveable(key) { mutableStateOf(initial) }
+    val shown = rememberSaveable(key) { mutableStateOf(initial?.let { format(it * factor, whole) }.orEmpty()) }
+    return Scaled(base, shown, whole)
 }

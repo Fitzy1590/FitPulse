@@ -2,6 +2,7 @@ package com.fitzy.fitpulse.domain
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
 
@@ -14,6 +15,8 @@ data class MealEstimate(
     @SerialName("fat_g") val fatG: Double,
     @SerialName("volume_cm3") val volumeCm3: Double,
     @SerialName("confidence_score") val confidence: Double,
+    /** Known only for weighed portions, such as a barcode product. Never read from a model. */
+    @Transient val grams: Double? = null,
 )
 
 private val json = Json { ignoreUnknownKeys = true }

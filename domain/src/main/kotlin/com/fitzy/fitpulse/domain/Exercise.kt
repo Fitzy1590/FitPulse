@@ -83,3 +83,46 @@ fun timerCue(left: Int, total: Int): String? = when {
     left <= 3 -> "$left"
     else -> null
 }
+
+// MET values from the 2024 Adult Compendium of Physical Activities (pacompendium.com).
+// Each move takes the closest listed activity, so the figures are estimates.
+private val mets: Map<String, Double> = buildMap {
+    fun add(met: Double, vararg names: String) = names.forEach { put(it, met) }
+    // 02101 stretching, mild
+    add(
+        2.3, "Desk Stretches", "Doorway Chest Stretch", "Neck Side Tilts", "Neck Turns", "Shoulder Shrugs",
+        "Seated Overhead Reach", "Seated Chest Opener", "Seated Spinal Twist", "Wrist Circles", "Seated Cat Cow",
+        "Seated Hamstring Stretch",
+    )
+    // 02024 calisthenics (plank, curl ups), light effort
+    add(
+        2.8, "Arm Circles", "Standing Calf Raises", "Glute Bridges", "Seated Leg Extensions", "Seated Calf Raises",
+        "Seated Knee Lifts", "Plank Holds", "Side Planks", "Wall Sits",
+    )
+    // 02340 sit to stand, 6 to 12 times a minute
+    add(2.8, "Sit to Stand")
+    // 02030 calisthenics, light or moderate (back exercises, floor work)
+    add(
+        3.5, "Good Mornings", "Standing Marches", "Side Leg Raises", "Standing Side Bends", "Donkey Kicks",
+        "Bird Dog", "Dead Bug", "Superman",
+    )
+    // 02022 calisthenics (push-ups, sit-ups, lunges), moderate effort
+    add(
+        3.8, "Chair Dips", "Bodyweight Squats", "Lunges", "Reverse Lunges", "Desk Push-Ups", "Wall Push-Ups",
+        "Bicycle Crunches", "Leg Raises", "Russian Twists",
+    )
+    // 02020 calisthenics (push-ups, jumping jacks, burpees), vigorous effort
+    add(
+        7.5, "Jumping Jacks", "High Knees", "Mountain Climbers", "Push-Ups", "Squat Jumps", "Burpees", "Skaters",
+        "Butt Kicks", "Jumping Lunges", "Pike Push-Ups", "Plank Shoulder Taps", "Diamond Push-Ups", "Floor Dips",
+    )
+}
+
+/** Estimated calories for [seconds] of a move at [kg] body weight; null for an unknown move. */
+fun exerciseKcal(name: String, kg: Double, seconds: Int = 30): Double? =
+    mets[name]?.let { it * 3.5 * kg / 200 * seconds / 60 }
+
+/** True for the Light moves that burn the most among Light moves. */
+fun topLightBurner(name: String): Boolean =
+    exerciseCategories[name]?.effort == Effort.LIGHT &&
+        mets[name] == exerciseCategories.filterValues { it.effort == Effort.LIGHT }.keys.maxOf { mets.getValue(it) }

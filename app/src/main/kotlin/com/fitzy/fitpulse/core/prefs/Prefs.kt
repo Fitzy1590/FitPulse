@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.fitzy.fitpulse.domain.MOVE_MINUTES
+import com.fitzy.fitpulse.domain.Pace
 import com.fitzy.fitpulse.domain.Sex
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -24,13 +26,18 @@ const val DEFAULT_MODEL = "gemini-3.8-flash"
 data class Settings(
     val heightCm: Double? = null,
     val ageYears: Int? = null,
-    val sex: Sex = Sex.MALE,
+    val sex: Sex? = null,
     val targetKg: Double? = null,
     val cloudConsent: Boolean = false,
     val hasKey: Boolean = false,
     val model: String = DEFAULT_MODEL,
     val waterReminders: Boolean = true,
     val sedentaryAlerts: Boolean = true,
+    val moveMinutes: Int = 60,
+    val pace: Pace = Pace.KEEP,
+    val budgetKcal: Int? = null,
+    val theme: String = "SLATE",
+    val onboarded: Boolean = false,
 )
 
 private val Context.store by preferencesDataStore("settings")
@@ -44,15 +51,23 @@ private val KEY = stringPreferencesKey("gemini_key")
 private val MODEL = stringPreferencesKey("model")
 private val WATER = booleanPreferencesKey("water_reminders")
 private val SEDENTARY = booleanPreferencesKey("sedentary_alerts")
+private val MOVE = intPreferencesKey("move_minutes")
+private val PACE = stringPreferencesKey("pace")
+private val BUDGET = intPreferencesKey("budget_kcal")
+private val THEME = stringPreferencesKey("theme")
+private val ONBOARDED = booleanPreferencesKey("onboarded")
 
 class Prefs(private val context: Context) {
     val settings = context.store.data.map {
         Settings(
             heightCm = it[HEIGHT], ageYears = it[AGE],
-            sex = if (it[SEX] == Sex.FEMALE.name) Sex.FEMALE else Sex.MALE,
+            sex = Sex.entries.firstOrNull { s -> s.name == it[SEX] },
             targetKg = it[TARGET], cloudConsent = it[CONSENT] ?: false, hasKey = it[KEY] != null,
             model = it[MODEL] ?: DEFAULT_MODEL,
             waterReminders = it[WATER] ?: true, sedentaryAlerts = it[SEDENTARY] ?: true,
+            moveMinutes = (it[MOVE] ?: 60).coerceIn(MOVE_MINUTES),
+            pace = Pace.entries.firstOrNull { p -> p.name == it[PACE] } ?: Pace.KEEP,
+            budgetKcal = it[BUDGET], theme = it[THEME] ?: "SLATE", onboarded = it[ONBOARDED] ?: false,
         )
     }
 
@@ -61,7 +76,12 @@ class Prefs(private val context: Context) {
             if (s.heightCm == null) it.remove(HEIGHT) else it[HEIGHT] = s.heightCm
             if (s.ageYears == null) it.remove(AGE) else it[AGE] = s.ageYears
             if (s.targetKg == null) it.remove(TARGET) else it[TARGET] = s.targetKg
-            it[SEX] = s.sex.name
+            if (s.sex == null) it.remove(SEX) else it[SEX] = s.sex.name
+            it[MOVE] = s.moveMinutes.coerceIn(MOVE_MINUTES)
+            it[PACE] = s.pace.name
+            if (s.budgetKcal == null) it.remove(BUDGET) else it[BUDGET] = s.budgetKcal
+            it[THEME] = s.theme
+            it[ONBOARDED] = s.onboarded
             it[CONSENT] = s.cloudConsent
             it[MODEL] = s.model.trim().ifEmpty { DEFAULT_MODEL }
             it[WATER] = s.waterReminders

@@ -13,8 +13,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,7 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.fitzy.fitpulse.ui.theme.Ink
 import com.fitzy.fitpulse.ui.theme.Metric
 import com.fitzy.fitpulse.ui.theme.Muted
-import com.fitzy.fitpulse.ui.theme.Tile
+import com.fitzy.fitpulse.ui.theme.Emerald
+import com.fitzy.fitpulse.ui.theme.TileHigh
+import com.fitzy.fitpulse.ui.theme.palette
 
 /** Scrolling page with a title. */
 @Composable
@@ -34,39 +46,68 @@ fun Page(
     title: String,
     modifier: Modifier = Modifier,
     action: @Composable () -> Unit = {},
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    CompositionLocalProvider(LocalContentColor provides Ink) { Column(
+        modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 40.sp))
             action()
         }
         content()
-    }
+    } }
 }
 
-/** One bento tile. */
+/** One frosted panel. */
 @Composable
 fun Bento(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier, shape = RoundedCornerShape(24.dp), color = Tile, contentColor = Ink) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    CompositionLocalProvider(LocalContentColor provides Ink) {
+        Column(
+            modifier.glass(RoundedCornerShape(palette.radius.dp)).fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp), content = content,
+        )
+    }
+}
+
+/** A row of single-choice chips. */
+@Composable
+fun <T> Choices(options: List<T>, selected: T?, label: (T) -> String, onPick: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach {
+            FilterChip(
+                it == selected, { onPick(it) }, { Text(label(it)) },
+                shape = CircleShape, border = null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = TileHigh, labelColor = Ink,
+                    selectedContainerColor = Emerald, selectedLabelColor = palette.onAccent,
+                ),
+            )
+        }
     }
 }
 
 @Composable
-fun Stat(label: String, value: String, unit: String = "", color: Color = Ink) {
-    Text(label, style = MaterialTheme.typography.labelLarge, color = Muted)
-    Text(value, style = Metric.copy(fontSize = 28.sp), color = color, maxLines = 1)
+fun Stat(label: String, value: String, unit: String = "", color: Color = Ink, icon: Int? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = Emerald)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Muted)
+    }
+    Text(value, style = Metric.copy(fontSize = 32.sp), color = color, maxLines = 1)
     if (unit.isNotEmpty()) Text(unit, style = MaterialTheme.typography.bodySmall, color = Muted)
 }
 
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, numeric: Boolean = true) {
-    OutlinedTextField(
+    TextField(
         value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+        shape = RoundedCornerShape((palette.radius / 2 + 4).dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = TileHigh, unfocusedContainerColor = TileHigh,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+        ),
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text),
     )
 }
