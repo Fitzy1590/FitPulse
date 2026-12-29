@@ -63,3 +63,10 @@ Slate Glass default with Obsidian, Ember and Frost Light options (Haze blur). Fi
 ## 0.3.1 calories
 - Each move shows estimated kcal per 30 s: MET (2024 Adult Compendium) x 3.5 x kg / 200 / 2. Latest weight, else 70 kg.
 - Flame marks the highest-burning Light moves (requested by the user).
+
+## 0.4.0 daily tracking
+- Sunlight: minutes logged against a target from skin group, coverage and today's UV (2024 Australian sun exposure position statement). High skin cancer risk: shade or early daylight only.
+- UV: manual (below 3 / 3 or more) or Open-Meteo forecast for a typed city. Only city name and coordinates leave the phone.
+- Daily goals: fruit and vegetables 5 portions (WHO 400 g), active minutes 22 (WHO 150 a week), strength 2 days a week (WHO), sleep 7 h (CDC).
+- Visuals: no pulse or shape backdrop; soft colour washes per theme.
+- Database version 3 adds `habits`; included in backups.

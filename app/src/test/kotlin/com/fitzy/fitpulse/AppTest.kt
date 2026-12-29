@@ -52,6 +52,10 @@ class AppTest {
         val db = FitDatabase.open(context, "old.db")
         assertEquals("Oats", db.dao().meals().first().single().name)
         assertTrue(db.dao().foods().first().isEmpty())
+        db.dao().newHabit(com.fitzy.fitpulse.core.database.HabitEntity(1, "sun", 0))
+        db.dao().bumpHabit(1, "sun", 10)
+        db.dao().bumpHabit(1, "sun", -15)
+        assertEquals(0, db.dao().habits().first().single().amount)
         db.close()
     }
 

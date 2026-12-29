@@ -8,11 +8,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.fitzy.fitpulse.domain.MOVE_MINUTES
 import com.fitzy.fitpulse.domain.Pace
 import com.fitzy.fitpulse.domain.Sex
+import com.fitzy.fitpulse.domain.Skin
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -38,6 +40,14 @@ data class Settings(
     val budgetKcal: Int? = null,
     val theme: String = "SLATE",
     val onboarded: Boolean = false,
+    val skin: Skin = Skin.LIGHTER,
+    /** Only face, hands and forearms are usually uncovered. */
+    val covered: Boolean = true,
+    val city: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val uvMax: Double? = null,
+    val uvDay: Long? = null,
 )
 
 private val Context.store by preferencesDataStore("settings")
@@ -56,6 +66,13 @@ private val PACE = stringPreferencesKey("pace")
 private val BUDGET = intPreferencesKey("budget_kcal")
 private val THEME = stringPreferencesKey("theme")
 private val ONBOARDED = booleanPreferencesKey("onboarded")
+private val SKIN = stringPreferencesKey("skin")
+private val COVERED = booleanPreferencesKey("covered")
+private val CITY = stringPreferencesKey("city")
+private val LAT = doublePreferencesKey("latitude")
+private val LON = doublePreferencesKey("longitude")
+private val UV = doublePreferencesKey("uv_max")
+private val UV_DAY = longPreferencesKey("uv_day")
 
 class Prefs(private val context: Context) {
     val settings = context.store.data.map {
@@ -68,6 +85,9 @@ class Prefs(private val context: Context) {
             moveMinutes = (it[MOVE] ?: 60).coerceIn(MOVE_MINUTES),
             pace = Pace.entries.firstOrNull { p -> p.name == it[PACE] } ?: Pace.KEEP,
             budgetKcal = it[BUDGET], theme = it[THEME] ?: "SLATE", onboarded = it[ONBOARDED] ?: false,
+            skin = Skin.entries.firstOrNull { k -> k.name == it[SKIN] } ?: Skin.LIGHTER,
+            covered = it[COVERED] ?: true,
+            city = it[CITY], latitude = it[LAT], longitude = it[LON], uvMax = it[UV], uvDay = it[UV_DAY],
         )
     }
 
@@ -82,6 +102,13 @@ class Prefs(private val context: Context) {
             if (s.budgetKcal == null) it.remove(BUDGET) else it[BUDGET] = s.budgetKcal
             it[THEME] = s.theme
             it[ONBOARDED] = s.onboarded
+            it[SKIN] = s.skin.name
+            it[COVERED] = s.covered
+            if (s.city == null) it.remove(CITY) else it[CITY] = s.city
+            if (s.latitude == null) it.remove(LAT) else it[LAT] = s.latitude
+            if (s.longitude == null) it.remove(LON) else it[LON] = s.longitude
+            if (s.uvMax == null) it.remove(UV) else it[UV] = s.uvMax
+            if (s.uvDay == null) it.remove(UV_DAY) else it[UV_DAY] = s.uvDay
             it[CONSENT] = s.cloudConsent
             it[MODEL] = s.model.trim().ifEmpty { DEFAULT_MODEL }
             it[WATER] = s.waterReminders

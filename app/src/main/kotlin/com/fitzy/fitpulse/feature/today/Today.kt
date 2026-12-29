@@ -3,7 +3,6 @@ package com.fitzy.fitpulse.feature.today
 import com.fitzy.fitpulse.ui.rise
 import com.fitzy.fitpulse.ui.reveal
 import com.fitzy.fitpulse.ui.countUp
-import com.fitzy.fitpulse.ui.PulseLine
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -49,6 +48,7 @@ import com.fitzy.fitpulse.ui.theme.Ink
 import com.fitzy.fitpulse.ui.theme.Metric
 import com.fitzy.fitpulse.ui.theme.Muted
 import com.fitzy.fitpulse.ui.theme.TileHigh
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -60,16 +60,14 @@ fun TodayScreen(
     onOpen: (Tab) -> Unit,
     modifier: Modifier = Modifier,
     onWater: (Int) -> Unit = {},
+    onHabit: (String, Int) -> Unit = { _, _ -> },
 ) {
     val health = state.health
-    Page("Today", modifier, action = {
+    Page("Today", modifier, subtitle = LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern("EEEE d MMMM")), action = {
         IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings and Health Connect") }
     }) {
         Bento(Modifier.rise(0)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Calories left", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Muted)
-                PulseLine(Modifier.size(72.dp, 24.dp))
-            }
+            Text("Calories left", style = MaterialTheme.typography.titleMedium, color = Muted)
             val targets = state.targets
             if (targets == null) {
                 Text("No budget yet", style = Metric.copy(fontSize = 32.sp), color = Ink)
@@ -101,14 +99,14 @@ fun TodayScreen(
                 if (goal != null) Ring((state.waterMl / goal.toFloat()).coerceIn(0f, 1f))
             }
         }
+        SunCard(state, onHabit, onSettings, Modifier.rise(2))
+        HabitsCard(state, onHabit, Modifier.rise(2))
         Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Bento(Modifier.weight(1f)) { Stat("Steps", health.steps?.let { countUp(it.toInt()).toString() } ?: "–", if (health.steps == null) "no data" else "today", icon = R.drawable.ic_steps) }
             Bento(Modifier.weight(1f)) { Stat("Heart rate", health.heartRate?.toString() ?: "–", if (health.heartRate == null) "no data" else "bpm, latest", icon = R.drawable.ic_heart) }
         }
-        Row(Modifier.rise(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val sleep = health.sleepMinutes
-            Bento(Modifier.weight(1f)) { Stat("Sleep", sleep?.let { "${it / 60}h ${it % 60}m" } ?: "–", if (sleep == null) "no data" else "last session", icon = R.drawable.ic_sleep) }
-            Bento(Modifier.weight(1f)) { Stat("Resting heart", health.restingHeartRate?.toString() ?: "–", if (health.restingHeartRate == null) "no data" else "bpm", icon = R.drawable.ic_heart) }
+        Bento(Modifier.fillMaxWidth().rise(3)) {
+            Stat("Resting heart", health.restingHeartRate?.toString() ?: "–", if (health.restingHeartRate == null) "no data" else "bpm", icon = R.drawable.ic_heart)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ onOpen(Tab.FOOD) }, Modifier.weight(1f)) { Text("Add meal") }

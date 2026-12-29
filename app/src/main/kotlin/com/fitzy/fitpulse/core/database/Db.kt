@@ -46,6 +46,10 @@ data class FoodEntity(
     val calories: Int, val carbsG: Double, val proteinG: Double, val fatG: Double, val grams: Double?,
 )
 
+/** One daily count per habit, such as sun minutes or fruit portions. */
+@Entity(tableName = "habits", primaryKeys = ["epochDay", "habit"])
+data class HabitEntity(val epochDay: Long, val habit: String, val amount: Int)
+
 @Dao
 interface FitDao {
     @Query("SELECT * FROM exercises ORDER BY name") fun exercises(): Flow<List<ExerciseEntity>>
@@ -63,6 +67,13 @@ interface FitDao {
     @Query("SELECT * FROM foods ORDER BY name") fun foods(): Flow<List<FoodEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putFood(food: FoodEntity)
     @Query("DELETE FROM foods WHERE name = :name") suspend fun deleteFood(name: String)
+
+    @Query("SELECT * FROM habits ORDER BY epochDay") fun habits(): Flow<List<HabitEntity>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun newHabit(habit: HabitEntity)
+    @Query("UPDATE habits SET amount = MAX(0, amount + :by) WHERE epochDay = :day AND habit = :habit")
+    suspend fun bumpHabit(day: Long, habit: String, by: Int)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putHabit(habit: HabitEntity)
+    @Query("DELETE FROM habits") suspend fun clearHabits()
 
     @Query("DELETE FROM meals") suspend fun clearMeals()
     @Query("DELETE FROM water") suspend fun clearWater()
@@ -82,15 +93,15 @@ interface FitDao {
 }
 
 @Database(
-    entities = [ExerciseEntity::class, MealEntity::class, WeightEntity::class, WaterEntity::class, WorkoutEntity::class, FoodEntity::class],
-    version = 2,
+    entities = [ExerciseEntity::class, MealEntity::class, WeightEntity::class, WaterEntity::class, WorkoutEntity::class, FoodEntity::class, HabitEntity::class],
+    version = 3,
 )
 abstract class FitDatabase : RoomDatabase() {
     abstract fun dao(): FitDao
 
     companion object {
         fun open(context: Context, name: String = "fitpulse.db") =
-            Room.databaseBuilder(context, FitDatabase::class.java, name).addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, FitDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }
 
@@ -100,6 +111,13 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE meals ADD COLUMN grams REAL")
         db.execSQL("CREATE TABLE IF NOT EXISTS `workouts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `seconds` INTEGER NOT NULL, `atMillis` INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS `foods` (`name` TEXT NOT NULL, `calories` INTEGER NOT NULL, `carbsG` REAL NOT NULL, `proteinG` REAL NOT NULL, `fatG` REAL NOT NULL, `grams` REAL, PRIMARY KEY(`name`))")
+    }
+}
+
+/** 0.4.0: adds the habits table only. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `habits` (`epochDay` INTEGER NOT NULL, `habit` TEXT NOT NULL, `amount` INTEGER NOT NULL, PRIMARY KEY(`epochDay`, `habit`))")
     }
 }
 

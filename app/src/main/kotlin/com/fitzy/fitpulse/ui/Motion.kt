@@ -48,20 +48,3 @@ fun Modifier.rise(order: Int): Modifier {
         translationY = (1 - progress) * 24.dp.toPx()
     }
 }
-
-/** The app's pulse line, drawn left to right. Decorative. */
-@Composable
-fun PulseLine(modifier: Modifier = Modifier) {
-    val progress by reveal(200)
-    Canvas(modifier) {
-        val points = listOf(0f to .6f, .25f to .6f, .38f to .25f, .55f to .95f, .7f to .1f, .8f to .6f, 1f to .6f)
-        val path = Path().apply {
-            points.forEachIndexed { i, (x, y) ->
-                if (i == 0) moveTo(x * size.width, y * size.height) else lineTo(x * size.width, y * size.height)
-            }
-        }
-        clipRect(right = size.width * progress) {
-            drawPath(path, Emerald, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}

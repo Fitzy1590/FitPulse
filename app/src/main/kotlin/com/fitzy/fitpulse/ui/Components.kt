@@ -46,6 +46,7 @@ fun Page(
     title: String,
     modifier: Modifier = Modifier,
     action: @Composable () -> Unit = {},
+    subtitle: String? = null,
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -54,7 +55,10 @@ fun Page(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 40.sp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 40.sp))
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted) }
+            }
             action()
         }
         content()

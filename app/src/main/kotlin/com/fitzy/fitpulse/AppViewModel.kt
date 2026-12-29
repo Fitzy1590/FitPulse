@@ -7,6 +7,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.fitzy.fitpulse.core.database.ExerciseEntity
 import com.fitzy.fitpulse.core.database.FoodEntity
+import com.fitzy.fitpulse.core.database.HabitEntity
+import com.fitzy.fitpulse.feature.today.OpenMeteo
+import com.fitzy.fitpulse.feature.today.STRENGTH
+import kotlin.math.roundToInt
 import com.fitzy.fitpulse.core.database.MealEntity
 import com.fitzy.fitpulse.core.database.WaterEntity
 import com.fitzy.fitpulse.core.database.WeightEntity
@@ -48,7 +52,27 @@ data class UiState(
     val health: HealthSnapshot = HealthSnapshot(),
     val steps: Map<Long, Long> = emptyMap(),
     val today: Long = LocalDate.now().toEpochDay(),
+    val habits: List<HabitEntity> = emptyList(),
 ) {
+    fun habit(key: String) = habits.firstOrNull { it.epochDay == today && it.habit == key }?.amount ?: 0
+    /** Today's UV only; yesterday's forecast is never reused. */
+    val uvToday get() = settings.uvMax.takeIf { settings.uvDay == today }
+    val uvLabel: String
+        get() = uvToday?.let {
+            if (settings.city != null) "UV up to ${it.roundToInt()} today in ${settings.city}"
+            else if (it >= 3) "UV 3 or more today" else "UV below 3 today"
+        }.orEmpty()
+    val activeMinutes: Int
+        get() = maxOf(
+            health.exerciseMinutes?.toInt() ?: 0,
+            workouts.filter { epochDayOf(it.atMillis) == today }.sumOf { it.seconds } / 60,
+        )
+    /** Days since Monday with a strength session ticked. */
+    val strengthDays: Int
+        get() {
+            val monday = today - (LocalDate.ofEpochDay(today).dayOfWeek.value - 1)
+            return habits.count { it.habit == STRENGTH && it.amount > 0 && it.epochDay in monday..today }
+        }
     val weightKg get() = weights.lastOrNull()?.kg
     val eatenToday get() = meals.filter { epochDayOf(it.atMillis) == today }
     val eatenKcal get() = eatenToday.sumOf { it.calories }
@@ -70,7 +94,7 @@ data class UiState(
 }
 
 private data class Logs(
-    val meals: List<MealEntity>, val water: List<WaterEntity>, val workouts: List<WorkoutEntity>, val foods: List<FoodEntity>,
+    val meals: List<MealEntity>, val water: List<WaterEntity>, val workouts: List<WorkoutEntity>, val foods: List<FoodEntity>, val habits: List<HabitEntity>,
 )
 
 private data class Live(val health: HealthSnapshot = HealthSnapshot(), val steps: Map<Long, Long> = emptyMap(), val today: Long = LocalDate.now().toEpochDay())
@@ -82,10 +106,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Result of the last backup or restore. */
     val notice get() = message
 
-    private val logs = combine(app.dao.meals(), app.dao.water(), app.dao.workouts(), app.dao.foods(), ::Logs)
+    private val logs = combine(app.dao.meals(), app.dao.water(), app.dao.workouts(), app.dao.foods(), app.dao.habits(), ::Logs)
 
     val state = combine(app.prefs.settings, app.dao.exercises(), app.dao.weights(), logs, live) { s, e, w, l, now ->
-        UiState(true, s, e, l.meals, w, l.water, l.workouts, l.foods, now.health, now.steps, now.today)
+        UiState(true, s, e, l.meals, w, l.water, l.workouts, l.foods, now.health, now.steps, now.today, l.habits)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
     val healthPermissions get() = app.health.permissions()
@@ -94,6 +118,39 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         live.value = live.value.copy(today = LocalDate.now().toEpochDay())
         live.value = Live(app.health.snapshot(), app.health.dailySteps(30))
         refreshWidget(app)
+        updateUv()
+    }
+
+    /** Once a day, and only after the user has entered a city. */
+    private suspend fun updateUv() {
+        val s = app.prefs.settings.first()
+        val today = LocalDate.now().toEpochDay()
+        if (s.latitude == null || s.longitude == null || s.uvDay == today) return
+        val uv = OpenMeteo.maxToday(s.latitude, s.longitude) ?: return
+        app.prefs.save(app.prefs.settings.first().copy(uvMax = uv, uvDay = today))
+    }
+
+    fun setCity(city: String) = launch {
+        message.value = "Looking up the UV forecast…"
+        val place = OpenMeteo.place(city.trim())
+        val uv = place?.let { OpenMeteo.maxToday(it.latitude, it.longitude) }
+        if (place == null || uv == null) {
+            message.value = "Could not get the UV forecast. Check the city name and your connection."
+            return@launch
+        }
+        app.prefs.save(
+            app.prefs.settings.first().copy(
+                city = place.name, latitude = place.latitude, longitude = place.longitude,
+                uvMax = uv, uvDay = LocalDate.now().toEpochDay(),
+            ),
+        )
+        message.value = "UV forecast set for ${place.name}."
+    }
+
+    fun addHabit(habit: String, by: Int) = launch {
+        val day = LocalDate.now().toEpochDay()
+        app.dao.newHabit(HabitEntity(day, habit, 0))
+        app.dao.bumpHabit(day, habit, by)
     }
 
     fun addWater(ml: Int) = launch {
@@ -130,6 +187,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             exercises = app.dao.exercises().first().map { Backup.Flag(it.name, it.isFavorite, it.isBanned) },
             workouts = app.dao.workouts().first().map { Backup.Workout(it.name, it.seconds, it.atMillis) },
             foods = app.dao.foods().first().map { Backup.Food(it.name, it.calories, it.carbsG, it.proteinG, it.fatG, it.grams) },
+            habits = app.dao.habits().first().map { Backup.Habit(it.epochDay, it.habit, it.amount) },
         )
         val saved = runCatching {
             withContext(Dispatchers.IO) {
@@ -150,12 +208,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         app.db.withTransaction {
             val dao = app.dao
-            dao.clearMeals(); dao.clearWater(); dao.clearWeights(); dao.clearWorkouts(); dao.clearFoods()
+            dao.clearMeals(); dao.clearWater(); dao.clearWeights(); dao.clearWorkouts(); dao.clearFoods(); dao.clearHabits()
             backup.meals.forEach { dao.addMeal(MealEntity(0, it.name, it.calories, it.carbsG, it.proteinG, it.fatG, it.atMillis, it.grams)) }
             backup.weights.forEach { dao.putWeight(WeightEntity(it.epochDay, it.kg)) }
             backup.water.forEach { dao.addWater(WaterEntity(ml = it.ml, atMillis = it.atMillis)) }
             backup.exercises.forEach { dao.setFlags(it.name, it.favorite, it.banned) }
             backup.workouts.forEach { dao.addWorkout(WorkoutEntity(name = it.name, seconds = it.seconds, atMillis = it.atMillis)) }
+            backup.habits.forEach { dao.putHabit(HabitEntity(it.epochDay, it.habit, it.amount)) }
             backup.foods.forEach { dao.putFood(FoodEntity(it.name, it.calories, it.carbsG, it.proteinG, it.fatG, it.grams)) }
         }
         val p = backup.profile

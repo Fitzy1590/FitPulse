@@ -15,6 +15,7 @@ data class Backup(
     val exercises: List<Flag> = emptyList(),
     val workouts: List<Workout> = emptyList(),
     val foods: List<Food> = emptyList(),
+    val habits: List<Habit> = emptyList(),
 ) {
     @Serializable data class Profile(
         val heightCm: Double? = null, val ageYears: Int? = null, val sex: Sex? = null, val targetKg: Double? = null,
@@ -28,6 +29,7 @@ data class Backup(
     @Serializable data class Water(val ml: Int, val atMillis: Long)
     @Serializable data class Flag(val name: String, val favorite: Boolean, val banned: Boolean)
     @Serializable data class Workout(val name: String, val seconds: Int, val atMillis: Long)
+    @Serializable data class Habit(val epochDay: Long, val habit: String, val amount: Int)
     @Serializable data class Food(
         val name: String, val calories: Int, val carbsG: Double, val proteinG: Double, val fatG: Double, val grams: Double? = null,
     )

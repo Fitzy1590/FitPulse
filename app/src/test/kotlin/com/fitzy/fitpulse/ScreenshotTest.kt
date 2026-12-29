@@ -26,6 +26,10 @@ import com.fitzy.fitpulse.core.database.MealEntity
 import com.fitzy.fitpulse.core.database.WaterEntity
 import com.fitzy.fitpulse.domain.Sex
 import com.fitzy.fitpulse.ui.Backdrop
+import com.fitzy.fitpulse.ui.Page
+import com.fitzy.fitpulse.core.database.HabitEntity
+import com.fitzy.fitpulse.feature.today.SunCard
+import com.fitzy.fitpulse.feature.today.HabitsCard
 import com.fitzy.fitpulse.ui.LocalHaze
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -63,7 +67,7 @@ class ScreenshotTest {
 
     private val today = LocalDate.now().toEpochDay()
     private val state = UiState(
-        settings = Settings(heightCm = 178.0, ageYears = 34, targetKg = 80.0, sex = Sex.MALE, onboarded = true),
+        settings = Settings(uvMax = 6.0, uvDay = LocalDate.now().toEpochDay(), city = "Perth, Australia", heightCm = 178.0, ageYears = 34, targetKg = 80.0, sex = Sex.MALE, onboarded = true),
         exercises = seedEntities(),
         weights = listOf(20L to 88.4, 14L to 87.1, 9L to 86.6, 4L to 85.2, 0L to 84.7).map { WeightEntity(today - it.first, it.second) },
         water = listOf(WaterEntity(ml = 1500, atMillis = System.currentTimeMillis())),
@@ -88,6 +92,13 @@ class ScreenshotTest {
     }
 
     @Test fun today() = shot("today") { TodayScreen(state, {}, {}) }
+    @Test fun daily() = shot("daily") {
+        Page("Daily") {
+            val logged = state.copy(habits = listOf(HabitEntity(today, "sun", 5), HabitEntity(today, "produce", 3)))
+            SunCard(logged, { _, _ -> }, {})
+            HabitsCard(logged, { _, _ -> })
+        }
+    }
     @Test fun water() = shot("water") { WaterScreen(state, {}, {}) }
     @Test fun body() = shot("body") { TrendsScreen(state, {}, {}) }
     @Test fun settings() = shot("settings") { SettingsScreen(state, {}, {}, {}) }

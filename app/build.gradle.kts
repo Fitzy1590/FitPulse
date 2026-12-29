@@ -11,8 +11,8 @@ android {
         applicationId = "com.fitzy.fitpulse"
         minSdk = 28
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.3.1"
+        versionCode = 11
+        versionName = "0.4.0"
     }
     buildFeatures { compose = true }
     compileOptions {

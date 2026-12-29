@@ -9,16 +9,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.fitzy.fitpulse.ui.theme.Scene
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.fitzy.fitpulse.ui.theme.palette
 import dev.chrisbanes.haze.HazeInput
@@ -57,62 +52,21 @@ fun Modifier.glass(shape: Shape): Modifier {
     }
 }
 
-/** Each theme's own scene, so the frosted panels have something to show. */
+/** Soft washes of the theme's colours: depth for the frosted panels without any shapes to compete with them. */
 @Composable
 fun Backdrop(modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize().background(palette.background)) {
         val p = palette
         val w = size.width
         val h = size.height
-        fun line(width: Float) = Stroke(width.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        fun pulse(y: Float, color: androidx.compose.ui.graphics.Color, alpha: Float, width: Float) {
-            val path = Path()
-            listOf(-.05f to 0f, .24f to 0f, .32f to -.12f, .45f to .1f, .55f to -.17f, .65f to .05f, .71f to 0f, 1.05f to 0f)
-                .forEachIndexed { i, (x, dy) -> if (i == 0) path.moveTo(x * w, (y + dy) * h) else path.lineTo(x * w, (y + dy) * h) }
-            drawPath(path, color, alpha = alpha, style = line(width))
+        fun wash(color: Color, alpha: Float, x: Float, y: Float, radius: Float) {
+            val center = Offset(w * x, h * y)
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), center, w * radius), w * radius, center)
         }
-        when (p.scene) {
-            Scene.PULSE -> {
-                drawRoundRect(p.shape, Offset(-w * .15f, h * .04f), Size(w * .9f, h * .34f), CornerRadius(w, w))
-                drawCircle(p.shape, w * .45f, Offset(w * .95f, h * .66f), alpha = .8f)
-                pulse(.33f, p.accent, .16f, 10f)
-                pulse(.82f, p.water, .1f, 6f)
-            }
-            Scene.RINGS -> {
-                drawCircle(Brush.radialGradient(listOf(p.shape, p.background), Offset(w * .5f, h * .22f), w), w, Offset(w * .5f, h * .22f))
-                pulse(.26f, p.water, .45f, 5f)
-                for (i in 1..5) {
-                    val rx = w * (.18f + i * .14f)
-                    drawOval(
-                        if (i % 2 == 0) p.water else p.accent, Offset(w / 2 - rx, h * .88f - rx / 4), Size(rx * 2, rx / 2),
-                        alpha = .5f - i * .07f, style = line(2f),
-                    )
-                }
-            }
-            Scene.EMBERS -> {
-                fun tongue(x: Float, top: Float, width: Float, color: androidx.compose.ui.graphics.Color, alpha: Float) {
-                    val path = Path().apply {
-                        moveTo(x * w, top * h)
-                        cubicTo((x + width * .2f) * w, (top + .2f) * h, (x + width) * w, (top + .3f) * h, (x + width * .6f) * w, h * 1.05f)
-                        lineTo((x - width * .8f) * w, h * 1.05f)
-                        cubicTo((x - width) * w, (top + .35f) * h, (x + width * .1f) * w, (top + .2f) * h, x * w, top * h)
-                        close()
-                    }
-                    drawPath(path, color, alpha = alpha)
-                }
-                drawCircle(p.shape, w * .6f, Offset(w * .9f, h * .08f), alpha = .7f)
-                tongue(.2f, .42f, .45f, p.shape, 1f)
-                tongue(.72f, .55f, .4f, p.heat, .28f)
-                tongue(.45f, .72f, .35f, p.accent, .3f)
-            }
-            Scene.BUBBLES -> {
-                listOf(
-                    Triple(.1f, .08f, .5f), Triple(.92f, .28f, .36f), Triple(.25f, .55f, .28f),
-                    Triple(.82f, .76f, .55f), Triple(.08f, .92f, .34f),
-                ).forEachIndexed { i, (x, y, r) ->
-                    drawCircle(if (i % 2 == 0) p.shape else p.accent, w * r, Offset(w * x, h * y), alpha = if (i % 2 == 0) .9f else .14f)
-                }
-            }
-        }
+        val strength = if (p.light) .7f else 1f
+        wash(p.shape, 1f, .1f, .05f, 1.3f)
+        wash(p.accent, .16f * strength, 1f, .38f, 1.0f)
+        wash(p.water, .12f * strength, 0f, .72f, 1.1f)
+        wash(p.shape, .9f, .9f, .98f, 1.1f)
     }
 }

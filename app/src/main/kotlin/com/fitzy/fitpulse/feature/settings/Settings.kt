@@ -31,6 +31,7 @@ import com.fitzy.fitpulse.domain.Pace
 import com.fitzy.fitpulse.domain.Sex
 import com.fitzy.fitpulse.ui.Bento
 import com.fitzy.fitpulse.ui.Choices
+import com.fitzy.fitpulse.domain.Skin
 import com.fitzy.fitpulse.ui.Field
 import com.fitzy.fitpulse.ui.Page
 import com.fitzy.fitpulse.ui.number
@@ -103,12 +104,14 @@ fun SettingsScreen(
     notice: String? = null,
     onExport: (Uri) -> Unit = {},
     onRestore: (Uri) -> Unit = {},
+    onCity: (String) -> Unit = {},
 ) {
     val s = state.settings
     val profile = rememberProfile(s)
     var model by remember(s.model) { mutableStateOf(s.model) }
     var key by remember { mutableStateOf("") }
     var minutes by rememberSaveable(s.moveMinutes) { mutableStateOf(s.moveMinutes.toString()) }
+    var city by rememberSaveable { mutableStateOf("") }
     var restore by remember { mutableStateOf<Uri?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(onExport) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restore = it }
@@ -150,6 +153,26 @@ fun SettingsScreen(
             }
         }
         Bento {
+            Text("Sunlight", style = MaterialTheme.typography.titleLarge)
+            Text("Your skin", color = Muted)
+            Choices(Skin.entries, s.skin, { it.label }) { onSave(s.copy(skin = it)) }
+            Toggle("Usually only face, hands and forearms showing", s.covered) { onSave(s.copy(covered = it)) }
+            Text("UV today", color = Muted)
+            val uv = state.uvToday
+            Choices(listOf(false, true), uv?.takeIf { s.city == null }?.let { it >= 3 }, { if (it) "3 or more" else "Below 3" }) {
+                onSave(s.copy(city = null, latitude = null, longitude = null, uvMax = if (it) 5.0 else 2.0, uvDay = state.today))
+            }
+            Field("Or your city, for an automatic daily forecast", city, { city = it }, numeric = false)
+            OutlinedButton({ onCity(city) }, enabled = city.isNotBlank()) { Text("Get UV forecast") }
+            if (state.uvLabel.isNotEmpty()) Text(state.uvLabel)
+            notice?.takeIf { "UV" in it }?.let { Text(it, color = Amber) }
+            Text(
+                "Only the city name and its coordinates are sent to Open-Meteo, once a day. Forecast data by Open-Meteo.com (CC BY 4.0). " +
+                    "Targets follow Australian sun exposure advice and are estimates, not medical advice.",
+                style = MaterialTheme.typography.bodySmall, color = Muted,
+            )
+        }
+        Bento {
             Text("Theme", style = MaterialTheme.typography.titleLarge)
             Choices(Palette.entries, Palette.of(s.theme), { it.label }) { onSave(s.copy(theme = it.name)) }
         }
@@ -166,7 +189,7 @@ fun SettingsScreen(
                 Button({ export.launch("fitpulse-backup-${LocalDate.now()}.json") }) { Text("Save backup") }
                 OutlinedButton({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Restore") }
             }
-            notice?.let { Text(it) }
+            notice?.takeIf { "UV" !in it }?.let { Text(it) }
         }
         Bento {
             Text("Health Connect", style = MaterialTheme.typography.titleLarge)

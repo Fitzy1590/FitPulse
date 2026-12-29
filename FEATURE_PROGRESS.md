@@ -17,3 +17,6 @@
 
 ## 0.3.1
 - Done: calories per move, flame markers. Not tried on a phone.
+
+## 0.4.0
+- Done: sun tracker, daily goals, calmer backdrop. Not tried on a phone.

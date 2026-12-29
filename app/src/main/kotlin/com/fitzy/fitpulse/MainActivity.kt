@@ -172,11 +172,11 @@ private fun Root(viewModel: AppViewModel, state: UiState, startInSettings: Boole
                     setup -> SetupScreen(state, viewModel::save, viewModel::logWeight, grantHealth, modifier)
                     settings -> SettingsScreen(
                         state, viewModel::save, viewModel::saveKey, grantHealth, modifier,
-                        notice = notice, onExport = viewModel::export, onRestore = viewModel::restore,
+                        notice = notice, onExport = viewModel::export, onRestore = viewModel::restore, onCity = viewModel::setCity,
                     )
                     else -> Crossfade(tab, label = "tab") { shown ->
                         when (shown) {
-                            Tab.TODAY -> TodayScreen(state, { settings = true }, { tab = it }, modifier, viewModel::addWater)
+                            Tab.TODAY -> TodayScreen(state, { settings = true }, { tab = it }, modifier, viewModel::addWater, viewModel::addHabit)
                             Tab.FOOD -> NutritionScreen(state, modifier)
                             Tab.MOVE -> ExerciseScreen(
                                 state.exercises, viewModel::favorite, viewModel::ban, modifier,
