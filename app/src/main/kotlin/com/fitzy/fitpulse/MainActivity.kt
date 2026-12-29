@@ -176,7 +176,9 @@ private fun Root(viewModel: AppViewModel, state: UiState, startInSettings: Boole
                     )
                     else -> Crossfade(tab, label = "tab") { shown ->
                         when (shown) {
-                            Tab.TODAY -> TodayScreen(state, { settings = true }, { tab = it }, modifier, viewModel::addWater, viewModel::addHabit)
+                            Tab.TODAY -> TodayScreen(state, { settings = true }, { tab = it }, modifier, viewModel::addWater, viewModel::addHabit) { start ->
+                                if (start) viewModel.startSun() else viewModel.stopSun()
+                            }
                             Tab.FOOD -> NutritionScreen(state, modifier)
                             Tab.MOVE -> ExerciseScreen(
                                 state.exercises, viewModel::favorite, viewModel::ban, modifier,

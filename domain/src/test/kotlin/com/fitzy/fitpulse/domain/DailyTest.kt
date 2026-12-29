@@ -14,6 +14,18 @@ class DailyTest {
         assertEquals(15, sunTarget(Skin.HIGH_RISK, 9.0, covered = false).minutes)
     }
 
+    @Test fun sunSession() {
+        assertEquals(0, sunSessionMinutes(0, 20_000))
+        assertEquals(12, sunSessionMinutes(0, 12 * 60_000L))
+        assertEquals(MAX_SUN_SESSION, sunSessionMinutes(0, 86_400_000))
+        assertEquals(0, sunSessionMinutes(60_000, 0))
+    }
+
+    @Test fun listsOnlyKnownUnfinishedGoals() {
+        assertEquals(listOf("500 mL water", "7 min daylight", "2 fruit or veg", "2 active min"), unfinishedGoals(1500, 2000, 8, 15, 3, 20))
+        assertEquals(emptyList(), unfinishedGoals(0, null, 0, null, 5, null))
+    }
+
     @Test fun readsOpenMeteo() {
         assertEquals(5.5, parseUvMax("""{"daily":{"time":["x"],"uv_index_max":[5.5]}}"""))
         assertNull(parseUvMax("""{"daily":{"uv_index_max":[null]}}"""))

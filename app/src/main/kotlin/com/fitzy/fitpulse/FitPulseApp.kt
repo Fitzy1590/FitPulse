@@ -4,6 +4,7 @@ import android.app.Application
 import com.fitzy.fitpulse.core.database.FitDatabase
 import com.fitzy.fitpulse.core.database.seedEntities
 import com.fitzy.fitpulse.core.healthconnect.HealthConnectSource
+import com.fitzy.fitpulse.core.notifications.scheduleEveningReminder
 import com.fitzy.fitpulse.core.notifications.scheduleMoveReminder
 import com.fitzy.fitpulse.core.notifications.setUpNotifications
 import com.fitzy.fitpulse.core.prefs.Prefs
@@ -30,6 +31,7 @@ open class FitPulseApp : Application() {
         scope.launch {
             val s = prefs.settings.first()
             scheduleMoveReminder(this@FitPulseApp, s.sedentaryAlerts, s.moveMinutes, replace = false)
+            scheduleEveningReminder(this@FitPulseApp, s.eveningReminder, s.eveningHour, replace = false)
         }
     }
 

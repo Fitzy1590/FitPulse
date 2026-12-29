@@ -94,7 +94,7 @@ class ScreenshotTest {
     @Test fun today() = shot("today") { TodayScreen(state, {}, {}) }
     @Test fun daily() = shot("daily") {
         Page("Daily") {
-            val logged = state.copy(habits = listOf(HabitEntity(today, "sun", 5), HabitEntity(today, "produce", 3)))
+            val logged = state.copy(settings = state.settings.copy(sunStartedAt = System.currentTimeMillis() - 245_000), habits = listOf(HabitEntity(today, "sun", 5), HabitEntity(today, "produce", 3)))
             SunCard(logged, { _, _ -> }, {})
             HabitsCard(logged, { _, _ -> })
         }

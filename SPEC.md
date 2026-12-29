@@ -70,3 +70,7 @@ Slate Glass default with Obsidian, Ember and Frost Light options (Haze blur). Fi
 - Daily goals: fruit and vegetables 5 portions (WHO 400 g), active minutes 22 (WHO 150 a week), strength 2 days a week (WHO), sleep 7 h (CDC).
 - Visuals: no pulse or shape backdrop; soft colour washes per theme.
 - Database version 3 adds `habits`; included in backups.
+
+## 0.5.0
+- Sun timer: survives closing the app, one session logs at most 180 min, notifies at the day's target.
+- Evening reminder (default 19:00, 17:00 to 21:00): lists unfinished goals; daylight only before 19:00; unknown data is left out.

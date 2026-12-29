@@ -48,6 +48,10 @@ data class Settings(
     val longitude: Double? = null,
     val uvMax: Double? = null,
     val uvDay: Long? = null,
+    /** When the running sun timer was started, or null. */
+    val sunStartedAt: Long? = null,
+    val eveningReminder: Boolean = true,
+    val eveningHour: Int = 19,
 )
 
 private val Context.store by preferencesDataStore("settings")
@@ -73,6 +77,9 @@ private val LAT = doublePreferencesKey("latitude")
 private val LON = doublePreferencesKey("longitude")
 private val UV = doublePreferencesKey("uv_max")
 private val UV_DAY = longPreferencesKey("uv_day")
+private val SUN_START = longPreferencesKey("sun_started_at")
+private val EVENING = booleanPreferencesKey("evening_reminder")
+private val EVENING_HOUR = intPreferencesKey("evening_hour")
 
 class Prefs(private val context: Context) {
     val settings = context.store.data.map {
@@ -88,6 +95,7 @@ class Prefs(private val context: Context) {
             skin = Skin.entries.firstOrNull { k -> k.name == it[SKIN] } ?: Skin.LIGHTER,
             covered = it[COVERED] ?: true,
             city = it[CITY], latitude = it[LAT], longitude = it[LON], uvMax = it[UV], uvDay = it[UV_DAY],
+            sunStartedAt = it[SUN_START], eveningReminder = it[EVENING] ?: true, eveningHour = it[EVENING_HOUR] ?: 19,
         )
     }
 
@@ -109,6 +117,9 @@ class Prefs(private val context: Context) {
             if (s.longitude == null) it.remove(LON) else it[LON] = s.longitude
             if (s.uvMax == null) it.remove(UV) else it[UV] = s.uvMax
             if (s.uvDay == null) it.remove(UV_DAY) else it[UV_DAY] = s.uvDay
+            if (s.sunStartedAt == null) it.remove(SUN_START) else it[SUN_START] = s.sunStartedAt
+            it[EVENING] = s.eveningReminder
+            it[EVENING_HOUR] = s.eveningHour
             it[CONSENT] = s.cloudConsent
             it[MODEL] = s.model.trim().ifEmpty { DEFAULT_MODEL }
             it[WATER] = s.waterReminders

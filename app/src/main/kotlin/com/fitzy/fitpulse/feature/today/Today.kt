@@ -61,6 +61,7 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
     onWater: (Int) -> Unit = {},
     onHabit: (String, Int) -> Unit = { _, _ -> },
+    onTimer: (Boolean) -> Unit = {},
 ) {
     val health = state.health
     Page("Today", modifier, subtitle = LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern("EEEE d MMMM")), action = {
@@ -99,7 +100,7 @@ fun TodayScreen(
                 if (goal != null) Ring((state.waterMl / goal.toFloat()).coerceIn(0f, 1f))
             }
         }
-        SunCard(state, onHabit, onSettings, Modifier.rise(2))
+        SunCard(state, onHabit, onSettings, Modifier.rise(2), onTimer)
         HabitsCard(state, onHabit, Modifier.rise(2))
         Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Bento(Modifier.weight(1f)) { Stat("Steps", health.steps?.let { countUp(it.toInt()).toString() } ?: "–", if (health.steps == null) "no data" else "today", icon = R.drawable.ic_steps) }

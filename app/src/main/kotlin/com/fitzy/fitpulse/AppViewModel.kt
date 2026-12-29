@@ -16,7 +16,12 @@ import com.fitzy.fitpulse.core.database.WaterEntity
 import com.fitzy.fitpulse.core.database.WeightEntity
 import com.fitzy.fitpulse.core.database.WorkoutEntity
 import com.fitzy.fitpulse.core.healthconnect.HealthSnapshot
+import com.fitzy.fitpulse.core.notifications.scheduleEveningReminder
 import com.fitzy.fitpulse.core.notifications.scheduleMoveReminder
+import com.fitzy.fitpulse.core.notifications.scheduleSunAlert
+import com.fitzy.fitpulse.domain.sunSessionMinutes
+import com.fitzy.fitpulse.domain.sunTarget
+import com.fitzy.fitpulse.feature.today.SUN
 import com.fitzy.fitpulse.core.prefs.Settings
 import com.fitzy.fitpulse.domain.Backup
 import com.fitzy.fitpulse.domain.Targets
@@ -153,6 +158,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         app.dao.bumpHabit(day, habit, by)
     }
 
+    fun startSun() = launch {
+        val s = app.prefs.settings.first()
+        if (s.sunStartedAt != null) return@launch
+        val day = LocalDate.now().toEpochDay()
+        val done = app.dao.habits().first().firstOrNull { it.epochDay == day && it.habit == SUN }?.amount ?: 0
+        val target = s.uvMax?.takeIf { s.uvDay == day }?.let { sunTarget(s.skin, it, s.covered).minutes }
+        app.prefs.save(s.copy(sunStartedAt = System.currentTimeMillis()))
+        scheduleSunAlert(app, target?.minus(done)?.takeIf { it > 0 })
+    }
+
+    fun stopSun() = launch {
+        val s = app.prefs.settings.first()
+        val started = s.sunStartedAt ?: return@launch
+        scheduleSunAlert(app, null)
+        app.prefs.save(s.copy(sunStartedAt = null))
+        val minutes = sunSessionMinutes(started, System.currentTimeMillis())
+        if (minutes > 0) addHabit(SUN, minutes)
+    }
+
     fun addWater(ml: Int) = launch {
         if (ml in 1..5000) app.dao.addWater(WaterEntity(ml = ml, atMillis = System.currentTimeMillis()))
         refreshWidget(app)
@@ -171,6 +195,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun save(settings: Settings) = launch {
         val before = app.prefs.settings.first()
         app.prefs.save(settings)
+        if (before.eveningReminder != settings.eveningReminder || before.eveningHour != settings.eveningHour) {
+            scheduleEveningReminder(app, settings.eveningReminder, settings.eveningHour, replace = true)
+        }
         if (before.sedentaryAlerts != settings.sedentaryAlerts || before.moveMinutes != settings.moveMinutes) {
             scheduleMoveReminder(app, settings.sedentaryAlerts, settings.moveMinutes, replace = true)
         }

@@ -66,3 +66,19 @@ fun parseUvMax(response: String): Double? = runCatching {
     Json.parseToJsonElement(response).jsonObject.getValue("daily").jsonObject.getValue("uv_index_max")
         .jsonArray.first().jsonPrimitive.doubleOrNull?.takeIf { it in 0.0..30.0 }
 }.getOrNull()
+
+/** Longest session one timer run can add, so a forgotten timer does not log a whole day. */
+const val MAX_SUN_SESSION = 180
+
+/** Whole minutes to log for a sun timer started at [startedAt]. */
+fun sunSessionMinutes(startedAt: Long, now: Long): Int = ((now - startedAt + 30_000) / 60_000).coerceIn(0, MAX_SUN_SESSION.toLong()).toInt()
+
+/** What the evening reminder lists. A null target or count means it is unknown, so it is left out. */
+fun unfinishedGoals(
+    waterMl: Int, waterGoalMl: Int?, sunMinutes: Int, sunTarget: Int?, portions: Int, activeMinutes: Int?,
+): List<String> = buildList {
+    if (waterGoalMl != null && waterMl < waterGoalMl) add("${waterGoalMl - waterMl} mL water")
+    if (sunTarget != null && sunMinutes < sunTarget) add("${sunTarget - sunMinutes} min daylight")
+    if (portions < PRODUCE_PORTIONS) add("${PRODUCE_PORTIONS - portions} fruit or veg")
+    if (activeMinutes != null && activeMinutes < ACTIVE_MINUTES) add("${ACTIVE_MINUTES - activeMinutes} active min")
+}

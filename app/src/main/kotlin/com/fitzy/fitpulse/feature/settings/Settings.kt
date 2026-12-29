@@ -153,6 +153,17 @@ fun SettingsScreen(
             }
         }
         Bento {
+            Text("Evening reminder", style = MaterialTheme.typography.titleLarge)
+            Toggle("Remind me about unfinished goals", s.eveningReminder) {
+                if (it) askToNotify()
+                onSave(s.copy(eveningReminder = it))
+            }
+            if (s.eveningReminder) {
+                Choices(listOf(17, 18, 19, 20, 21), s.eveningHour, { "$it:00" }) { onSave(s.copy(eveningHour = it)) }
+                Text("Once a day, only if something is left. Android may deliver it a few minutes late.", color = Muted)
+            }
+        }
+        Bento {
             Text("Sunlight", style = MaterialTheme.typography.titleLarge)
             Text("Your skin", color = Muted)
             Choices(Skin.entries, s.skin, { it.label }) { onSave(s.copy(skin = it)) }

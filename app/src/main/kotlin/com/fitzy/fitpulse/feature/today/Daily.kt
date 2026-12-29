@@ -7,7 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
+import com.fitzy.fitpulse.ui.theme.Metric
+import kotlinx.coroutines.delay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +49,18 @@ const val PRODUCE = "produce"
 const val STRENGTH = "strength"
 
 @Composable
-fun SunCard(state: UiState, onAdd: (String, Int) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun SunCard(state: UiState, onAdd: (String, Int) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier,
+    onTimer: (Boolean) -> Unit = {},
+) {
     val done = state.habit(SUN)
+    val started = state.settings.sunStartedAt
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(started) {
+        while (started != null) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
     val uv = state.uvToday
     Bento(modifier.fillMaxWidth()) {
         if (uv == null) {
@@ -53,6 +72,13 @@ fun SunCard(state: UiState, onAdd: (String, Int) -> Unit, onSettings: () -> Unit
             Bar(done, target.minutes, Amber)
             Text(state.uvLabel, style = MaterialTheme.typography.labelLarge)
             Text(target.advice, style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+        if (started == null) {
+            Button({ onTimer(true) }, Modifier.fillMaxWidth()) { Text("Start sun timer") }
+        } else {
+            val seconds = ((now - started) / 1000).coerceAtLeast(0)
+            Text("Outside for %d:%02d".format(seconds / 60, seconds % 60), style = Metric.copy(fontSize = 28.sp), color = Amber)
+            Button({ onTimer(false) }, Modifier.fillMaxWidth()) { Text("Stop and save") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton({ onAdd(SUN, 5) }) { Text("+5 min") }
