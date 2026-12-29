@@ -23,3 +23,6 @@
 
 ## 0.5.0
 - Done: sun timer, evening reminder. Not tried on a phone.
+
+## 0.5.1
+- Fixed: the chosen theme was never applied (not on tap, not at launch).

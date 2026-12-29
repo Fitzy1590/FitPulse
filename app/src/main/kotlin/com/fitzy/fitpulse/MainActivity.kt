@@ -80,8 +80,10 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            // Read here, not inside SideEffect, so this scope recomposes when the theme changes.
+            val saved = if (state.loaded) Palette.of(state.settings.theme) else null
             SideEffect {
-                if (state.loaded) palette = Palette.of(state.settings.theme)
+                if (saved != null) palette = saved
                 WindowCompat.getInsetsController(window, window.decorView).run {
                     isAppearanceLightStatusBars = palette.light
                     isAppearanceLightNavigationBars = palette.light
