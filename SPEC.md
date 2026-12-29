@@ -74,3 +74,8 @@ Slate Glass default with Obsidian, Ember and Frost Light options (Haze blur). Fi
 ## 0.5.0
 - Sun timer: survives closing the app, one session logs at most 180 min, notifies at the day's target.
 - Evening reminder (default 19:00, 17:00 to 21:00): lists unfinished goals; daylight only before 19:00; unknown data is left out.
+
+## 0.6.0
+- 59 Light moves (sitting and standing). Separate random pick for Light, Moderate and Hard; bans and the favorites filter apply.
+- Move names are common ones, checked against NHS sitting exercises; steps and drawings are our own.
+- MET: stretches 2.3 (02101), seated movement 2.5 (02140), standing movement 2.8 (02024).

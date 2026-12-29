@@ -30,6 +30,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
@@ -126,11 +127,18 @@ fun ExerciseScreen(
                 Modifier.fillMaxWidth(),
             ) { Text("Start routine") }
         }
-        Button(
-            { open = roll(pool, random, favoritesOnly)?.name },
-            Modifier.fillMaxWidth(),
-            enabled = roll(pool, random, favoritesOnly) != null,
-        ) { Text("Pick an exercise for me") }
+        Text("Pick a random exercise", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Effort.entries.forEach { effort ->
+                val deck = pool.filter { exerciseCategories[it.name]?.effort == effort }
+                Button(
+                    { open = roll(deck, random, favoritesOnly)?.name },
+                    Modifier.weight(1f),
+                    enabled = deck.any { !it.isBanned && (!favoritesOnly || it.isFavorite) },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) { Text(effort.name.lowercase().replaceFirstChar(Char::uppercase)) }
+            }
+        }
         FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
         if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
         Text(

@@ -26,3 +26,6 @@
 
 ## 0.5.1
 - Fixed: the chosen theme was never applied (not on tap, not at launch).
+
+## 0.6.0
+- Done: 42 more light moves, random pick per level.

@@ -433,7 +433,7 @@ val demos: Map<String, Demo> = mapOf(
         "36 46 40 56 50 82 36 72 46 80 34 74 44 82 68 64 82 76 70 66 84 78",
         periodMillis = 1800, cues = "Twist" to "Twist",
     ),
-)
+) + lightDemos
 
 /** How far from `from` to `to` at this point of the rep: eases out and back. */
 internal fun repProgress(phase: Float): Float {
