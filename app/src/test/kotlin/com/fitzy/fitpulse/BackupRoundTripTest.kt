@@ -72,5 +72,7 @@ class BackupRoundTripTest {
         assertEquals(Sex.MALE, profile.sex)
         assertEquals(2200, profile.budgetKcal)
         assertEquals(true, profile.onboarded)
+        // The settings store is one per JVM, so leave it as a new install for the next test.
+        app.prefs.save(Settings())
     }
 }
