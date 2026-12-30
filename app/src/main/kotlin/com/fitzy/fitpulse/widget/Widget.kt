@@ -31,18 +31,27 @@ import androidx.glance.Button
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.width
-import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.fitzy.fitpulse.core.prefs.Settings
 
 class FitWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as FitPulseApp
-        val since = app.startOfToday()
-        val water = app.dao.waterSince(since).first()
-        val theme = app.prefs.settings.first().theme
-        val colors = Palette.of(theme)
-        val kcal = app.dao.meals().first().filter { it.atMillis >= since }.sumOf { it.calories }
-        val steps = app.health.snapshot().steps
         provideContent {
+            // Collected inside the content: a live widget session recomposes without calling provideGlance again.
+            val since = app.startOfToday()
+            val water by remember { app.dao.waterSince(since) }.collectAsState(0)
+            val meals by remember { app.dao.meals() }.collectAsState(emptyList())
+            val settings by remember { app.prefs.settings }.collectAsState(Settings())
+            var steps by remember { mutableStateOf<Long?>(null) }
+            LaunchedEffect(water, meals) { steps = app.health.snapshot().steps }
+            val colors = Palette.of(settings.theme)
+            val kcal = meals.filter { it.atMillis >= since }.sumOf { it.calories }
             Column(
                 GlanceModifier.fillMaxSize().background(colors.background).padding(16.dp).clickable(actionStartActivity<MainActivity>()),
             ) {

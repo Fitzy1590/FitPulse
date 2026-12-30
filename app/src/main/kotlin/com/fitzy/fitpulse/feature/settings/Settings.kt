@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fitzy.fitpulse.UiState
+import com.fitzy.fitpulse.core.diag.Diag
 import com.fitzy.fitpulse.core.prefs.Settings
 import com.fitzy.fitpulse.domain.MOVE_MINUTES
 import com.fitzy.fitpulse.domain.Pace
@@ -44,7 +45,7 @@ private const val PRIVACY =
     "FitPulse stores your weight, meals, water, workouts and settings on this phone only. It reads steps, active " +
         "calories, heart rate, sleep and exercise sessions from Health Connect and does not write or upload them. If you " +
         "allow cloud analysis, meal photos are sent to Google's Gemini API with your own key. Barcode lookup sends the " +
-        "barcode number to Open Food Facts. A backup file goes only where you save it and is not encrypted. There are no " +
+        "barcode number to Open Food Facts. An error log is kept only if you turn diagnostics on. A backup file goes only where you save it and is not encrypted. There are no " +
         "ads or analytics of our own. Figures are estimates, not medical advice. Uninstalling the app deletes its data."
 
 private fun Double?.text() = this?.toString()?.removeSuffix(".0").orEmpty()
@@ -105,6 +106,8 @@ fun SettingsScreen(
     onExport: (Uri) -> Unit = {},
     onRestore: (Uri) -> Unit = {},
     onCity: (String) -> Unit = {},
+    onDiagnostics: (Boolean) -> Unit = {},
+    onReport: (Uri) -> Unit = {},
 ) {
     val s = state.settings
     val profile = rememberProfile(s)
@@ -114,6 +117,8 @@ fun SettingsScreen(
     var city by rememberSaveable { mutableStateOf("") }
     var restore by remember { mutableStateOf<Uri?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(onExport) }
+    var diagnostics by remember { mutableStateOf(Diag.enabled) }
+    val report = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(onReport) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restore = it }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun askToNotify() {
@@ -220,6 +225,12 @@ fun SettingsScreen(
             }
             Field("Model", model, { model = it }, numeric = false)
             OutlinedButton({ onSave(s.copy(model = model)) }, enabled = model != s.model) { Text("Save model") }
+        }
+        Bento {
+            Text("Diagnostics", style = MaterialTheme.typography.titleLarge)
+            Toggle("Record errors on this phone", diagnostics) { diagnostics = it; onDiagnostics(it) }
+            Text("Off by default. Keys are removed before anything is written. Turning it off deletes the log.", color = Muted)
+            OutlinedButton({ report.launch("fitpulse-diagnostics-${LocalDate.now()}.txt") }) { Text("Export diagnostic package") }
         }
         Bento {
             Text("Privacy policy", style = MaterialTheme.typography.titleLarge)

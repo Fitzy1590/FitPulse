@@ -27,7 +27,8 @@ data class HealthSnapshot(
     val steps: Long? = null,
     val activeKcal: Double? = null,
     val heartRate: Long? = null,
-    val exerciseMinutes: Int = 0,
+    /** Null when the read failed, such as in the background without that access. */
+    val exerciseMinutes: Int? = null,
     val stepsLastHour: Long? = null,
     val lastSync: Instant? = null,
     val sleepMinutes: Int? = null,
@@ -69,7 +70,7 @@ class HealthConnectSource(private val context: Context) : HealthSource {
         }.getOrNull()
         val minutes = runCatching {
             val metric = ExerciseSessionRecord.EXERCISE_DURATION_TOTAL
-            client.aggregate(AggregateRequest(setOf(metric), today))[metric]?.toMinutes()?.toInt()
+            client.aggregate(AggregateRequest(setOf(metric), today))[metric]?.toMinutes()?.toInt() ?: 0
         }.getOrNull()
         val heart = runCatching {
             client.readRecords(ReadRecordsRequest(HeartRateRecord::class, today, ascendingOrder = false, pageSize = 1))
@@ -96,7 +97,7 @@ class HealthConnectSource(private val context: Context) : HealthSource {
             steps = steps,
             activeKcal = kcal,
             heartRate = heart,
-            exerciseMinutes = minutes ?: 0,
+            exerciseMinutes = minutes,
             // Fresh data with no steps in the hour is a real zero.
             stepsLastHour = lastHour ?: lastSync?.let { 0L },
             lastSync = lastSync,

@@ -102,7 +102,7 @@ fun TodayScreen(
         }
         SunCard(state, onHabit, onSettings, Modifier.rise(2), onTimer)
         HabitsCard(state, onHabit, Modifier.rise(2))
-        Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Bento(Modifier.weight(1f)) { Stat("Steps", health.steps?.let { countUp(it.toInt()).toString() } ?: "–", if (health.steps == null) "no data" else "today", icon = R.drawable.ic_steps) }
             Bento(Modifier.weight(1f)) { Stat("Heart rate", health.heartRate?.toString() ?: "–", if (health.heartRate == null) "no data" else "bpm, latest", icon = R.drawable.ic_heart) }
         }

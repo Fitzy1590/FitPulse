@@ -79,3 +79,10 @@ Slate Glass default with Obsidian, Ember and Frost Light options (Haze blur). Fi
 - 59 Light moves (sitting and standing). Separate random pick for Light, Moderate and Hard; bans and the favorites filter apply.
 - Move names are common ones, checked against NHS sitting exercises; steps and drawings are our own.
 - MET: stretches 2.3 (02101), seated movement 2.5 (02140), standing movement 2.8 (02024).
+
+## 0.7.0 audit pass (2026-12-30)
+- Obsidian theme is the default; earlier themes stay. The newer brief replaces the no-monospace rule for this theme only.
+- Trends "This week": daily averages against the week before, plus water, fruit and vegetable and workout streaks.
+- Diagnostics: off by default, redacted, exported as one text file.
+- Move list is lazy. Restore ignores out-of-range values.
+- Out of scope: TV D-pad focus and desktop shortcuts (phone app).

@@ -22,6 +22,12 @@ private fun variable(res: Int) = FontFamily(
     },
 )
 
+private fun pair(a: Int, aw: FontWeight, b: Int, bw: FontWeight) = FontFamily(Font(a, aw), Font(b, bw))
+
+private val grotesk = pair(R.font.spacegrotesk_medium, FontWeight.Medium, R.font.spacegrotesk_bold, FontWeight.Bold)
+private val inter = pair(R.font.inter_regular, FontWeight.Normal, R.font.inter_semibold, FontWeight.SemiBold)
+private val jetbrains = pair(R.font.jetbrains_medium, FontWeight.Medium, R.font.jetbrains_bold, FontWeight.Bold)
+
 private val bricolage = variable(R.font.bricolage)
 private val figtree = variable(R.font.figtree)
 private val fraunces = variable(R.font.fraunces)
@@ -41,7 +47,15 @@ enum class Palette(
     val display: FontFamily, val body: FontFamily,
     val radius: Int, val scene: Scene,
     val light: Boolean = false,
+    /** Typeface for large figures. */
+    val figures: FontFamily = display,
 ) {
+    OBSIDIAN(
+        "Obsidian", Color(0xFF0B0E14), Color(0xFFF1F5F9), Color(0xFF9AA7B8),
+        Color(0xFF10B981), Color(0xFF00F2FE), Color(0xFFF59E0B), Color(0xFF03140E),
+        Color(0xFF141A24), Color(0x0DFFFFFF), Color(0x1FFFFFFF), Color(0xFF111827),
+        grotesk, inter, 16, Scene.PULSE, figures = jetbrains,
+    ),
     SLATE(
         "Slate Glass", Color(0xFF0F172A), Color(0xFFEEF2FA), Color(0xFFA9B6CC),
         Color(0xFF10B981), Color(0xFF00F2FE), Color(0xFFF59E0B), Color(0xFF04150F),
@@ -69,12 +83,12 @@ enum class Palette(
 
     companion object {
         /** Saved names from older versions fall back to the closest theme. */
-        fun of(name: String) = entries.firstOrNull { it.name == name } ?: if (name == "OBSIDIAN") NEON else SLATE
+        fun of(name: String) = entries.firstOrNull { it.name == name } ?: OBSIDIAN
     }
 }
 
 /** Snapshot state, so screens and canvases redraw when the user picks another theme. */
-var palette by mutableStateOf(Palette.SLATE)
+var palette by mutableStateOf(Palette.OBSIDIAN)
 
 val Tile get() = palette.tile
 val TileHigh get() = palette.edge
@@ -85,7 +99,7 @@ val Ink get() = palette.ink
 val Muted get() = palette.muted
 
 /** Large figures such as calories and water. Equal-width digits keep them steady while counting. */
-val Metric get() = TextStyle(fontFamily = palette.display, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+val Metric get() = TextStyle(fontFamily = palette.figures, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
 
 private fun type(p: Palette) = Typography().run {
     fun TextStyle.head() = copy(fontFamily = p.display, fontWeight = FontWeight.Bold)

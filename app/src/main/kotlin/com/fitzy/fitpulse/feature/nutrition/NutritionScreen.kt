@@ -74,7 +74,8 @@ fun NutritionScreen(
 ) {
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var day by rememberSaveable { mutableLongStateOf(state.today) }
+    // Keyed, so the screen moves on when the date rolls over.
+    var day by rememberSaveable(state.today) { mutableLongStateOf(state.today) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.show(if (it) Scan.Camera else Scan.Failed("Camera access was denied. You can still enter meals by hand."))
     }
@@ -88,7 +89,7 @@ fun NutritionScreen(
         )
         Scan.Busy -> Page("Food", modifier) {
             CircularProgressIndicator()
-            Text("Working on it")
+            Text("Analysing your meal")
             TextButton({ viewModel.show(Scan.Idle) }) { Text("Hide") }
         }
         is Scan.Review -> Page(if (current.editing == null) "Check meal" else "Edit meal", modifier) {

@@ -29,3 +29,8 @@
 
 ## 0.6.0
 - Done: 42 more light moves, random pick per level.
+
+## 0.7.0
+- Done, verified by JVM tests, lint and screenshots: weekly summary and streaks, diagnostics export, Obsidian theme, lazy Move list.
+- Fixed, not all covered by tests: camera tap before ready, crash from a bad backup, unhandled scan and save errors, stale widget, double-saved sun session, food day after midnight, false "active minutes" reminder.
+- Not tried on a phone.

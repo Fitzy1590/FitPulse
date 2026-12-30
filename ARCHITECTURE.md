@@ -13,3 +13,6 @@ com.fitzy.fitpulse
 - Flow: Screen, ViewModel, repository, Room or Health Connect.
 - Interfaces for Health Connect and the food recognizer.
 - minSdk 28, compileSdk 37.1. Versions are pinned in `gradle/libs.versions.toml`.
+
+- `core/diag`: opt-in error log and export. `domain/Insights.kt`: streaks, weekly comparison, redaction.
+- Failures in ViewModel actions are caught, recorded when diagnostics is on, and shown as a message.

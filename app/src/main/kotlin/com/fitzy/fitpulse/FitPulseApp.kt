@@ -3,6 +3,7 @@ package com.fitzy.fitpulse
 import android.app.Application
 import com.fitzy.fitpulse.core.database.FitDatabase
 import com.fitzy.fitpulse.core.database.seedEntities
+import com.fitzy.fitpulse.core.diag.Diag
 import com.fitzy.fitpulse.core.healthconnect.HealthConnectSource
 import com.fitzy.fitpulse.core.notifications.scheduleEveningReminder
 import com.fitzy.fitpulse.core.notifications.scheduleMoveReminder
@@ -26,6 +27,7 @@ open class FitPulseApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Diag.install(this)
         scope.launch { dao.seed(seedEntities()) }
         setUpNotifications(this)
         scope.launch {

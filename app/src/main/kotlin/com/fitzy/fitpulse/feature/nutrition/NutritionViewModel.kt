@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.fitzy.fitpulse.FitPulseApp
 import com.fitzy.fitpulse.core.database.FoodEntity
 import com.fitzy.fitpulse.core.database.MealEntity
+import com.fitzy.fitpulse.core.diag.Diag
+import kotlinx.coroutines.CancellationException
 import com.fitzy.fitpulse.domain.MealEstimate
 import com.fitzy.fitpulse.widget.refreshWidget
 import kotlinx.coroutines.Job
@@ -46,6 +48,11 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
                 Scan.Review(block())
             } catch (e: ScanException) {
                 Scan.Failed(e.message.orEmpty())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Diag.error("food scan", e)
+                Scan.Failed("Something went wrong. Try again or enter it by hand.")
             }
         }
     }

@@ -38,7 +38,7 @@ data class Settings(
     val moveMinutes: Int = 60,
     val pace: Pace = Pace.KEEP,
     val budgetKcal: Int? = null,
-    val theme: String = "SLATE",
+    val theme: String = "OBSIDIAN",
     val onboarded: Boolean = false,
     val skin: Skin = Skin.LIGHTER,
     /** Only face, hands and forearms are usually uncovered. */
@@ -68,7 +68,7 @@ private val SEDENTARY = booleanPreferencesKey("sedentary_alerts")
 private val MOVE = intPreferencesKey("move_minutes")
 private val PACE = stringPreferencesKey("pace")
 private val BUDGET = intPreferencesKey("budget_kcal")
-private val THEME = stringPreferencesKey("theme")
+private val THEME = stringPreferencesKey("theme_v2")
 private val ONBOARDED = booleanPreferencesKey("onboarded")
 private val SKIN = stringPreferencesKey("skin")
 private val COVERED = booleanPreferencesKey("covered")
@@ -91,7 +91,7 @@ class Prefs(private val context: Context) {
             waterReminders = it[WATER] ?: true, sedentaryAlerts = it[SEDENTARY] ?: true,
             moveMinutes = (it[MOVE] ?: 60).coerceIn(MOVE_MINUTES),
             pace = Pace.entries.firstOrNull { p -> p.name == it[PACE] } ?: Pace.KEEP,
-            budgetKcal = it[BUDGET], theme = it[THEME] ?: "SLATE", onboarded = it[ONBOARDED] ?: false,
+            budgetKcal = it[BUDGET], theme = it[THEME] ?: "OBSIDIAN", onboarded = it[ONBOARDED] ?: false,
             skin = Skin.entries.firstOrNull { k -> k.name == it[SKIN] } ?: Skin.LIGHTER,
             covered = it[COVERED] ?: true,
             city = it[CITY], latitude = it[LAT], longitude = it[LON], uvMax = it[UV], uvDay = it[UV_DAY],

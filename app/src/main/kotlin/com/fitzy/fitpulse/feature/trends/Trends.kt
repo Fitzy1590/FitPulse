@@ -1,6 +1,12 @@
 package com.fitzy.fitpulse.feature.trends
 
+import com.fitzy.fitpulse.domain.PRODUCE_PORTIONS
+import com.fitzy.fitpulse.domain.streak
+import com.fitzy.fitpulse.domain.waterGoalMl
+import com.fitzy.fitpulse.domain.week
+import com.fitzy.fitpulse.feature.today.PRODUCE
 import com.fitzy.fitpulse.ui.reveal
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.runtime.key
 import androidx.compose.foundation.Canvas
@@ -63,6 +69,7 @@ fun TrendsScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit,
     val height = state.settings.heightCm
     val target = state.settings.targetKg
     Page("Trends", modifier) {
+        ThisWeek(state)
         Choices(listOf(7, 30, 90), days, { "$it days" }) { days = it }
         val span = (state.today - days + 1..state.today).toList()
         val eaten = state.meals.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> day.value.sumOf { it.calories }.toLong() }
@@ -81,7 +88,7 @@ fun TrendsScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit,
         }
         Bento { Stat("BMR (Mifflin-St Jeor)", state.bmrKcal?.roundToInt()?.toString() ?: "-", "kcal per day, an estimate") }
         if (height == null || state.settings.ageYears == null || state.settings.sex == null) OutlinedButton(onProfile) { Text("Add height, age and sex") }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Field("Today's weight (kg)", input, { input = it }) }
             Button({ input.number()?.let(onLog); input = "" }, enabled = (input.number() ?: 0.0) in 20.0..400.0) { Text("Log weight") }
         }
@@ -92,6 +99,45 @@ fun TrendsScreen(state: UiState, onLog: (Double) -> Unit, onProfile: () -> Unit,
                 Text("Target ${target.one()} kg: ${(progress * 100).roundToInt()}% of the way")
                 LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
             }
+        }
+    }
+}
+
+@Composable
+private fun ThisWeek(state: UiState) {
+    val today = state.today
+    val eaten = state.meals.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> day.value.sumOf { it.calories }.toLong() }
+    val drunk = state.water.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> day.value.sumOf { it.ml }.toLong() }
+    val moved = state.workouts.groupBy { epochDayOf(it.atMillis) }.mapValues { day -> (day.value.sumOf { it.seconds } / 60).toLong() }
+    // Base goal without exercise, so an old day is not judged by today's activity.
+    val goal = state.weightKg?.let { waterGoalMl(it, 0) }
+    val streaks = listOfNotNull(
+        goal?.let { g -> "Water" to streak(drunk.filterValues { it >= g }.keys, today) },
+        "Fruit and veg" to streak(state.habits.filter { it.habit == PRODUCE && it.amount >= PRODUCE_PORTIONS }.map { it.epochDay }.toSet(), today),
+        "Workouts" to streak(moved.keys, today),
+    ).filter { it.second > 0 }
+    val rows = listOf(
+        Triple("Calories", week(eaten, today), "kcal"),
+        Triple("Water", week(drunk, today), "mL"),
+        Triple("Steps", week(state.steps, today), "steps"),
+        Triple("Workouts", week(moved, today), "min"),
+    )
+    Bento {
+        Text("This week", style = MaterialTheme.typography.titleLarge)
+        Text("Daily average of days with data, against the week before.", style = MaterialTheme.typography.bodySmall, color = Muted)
+        rows.forEach { (label, week, unit) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(week?.let { "${it.average} $unit" } ?: "no data", style = Metric.copy(fontSize = 16.sp))
+                    week?.change?.let {
+                        Text(if (it == 0) "no change" else "%+d".format(it), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                }
+            }
+        }
+        streaks.forEach { (label, days) ->
+            Text("$label streak: $days ${if (days == 1) "day" else "days"}", color = Emerald)
         }
     }
 }
