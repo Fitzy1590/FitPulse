@@ -34,3 +34,6 @@
 - Done, verified by JVM tests, lint and screenshots: weekly summary and streaks, diagnostics export, Obsidian theme, lazy Move list.
 - Fixed, not all covered by tests: camera tap before ready, crash from a bad backup, unhandled scan and save errors, stale widget, double-saved sun session, food day after midnight, false "active minutes" reminder.
 - Not tried on a phone.
+
+## Release build (2026-12-30)
+- Release APK signed with its own key, kept outside the repository. Minification off. Backup and restore covered by a test.

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -13,6 +15,18 @@ android {
         targetSdk = 37
         versionCode = 15
         versionName = "0.7.0"
+    }
+    // The key and passwords live outside the repository: -PreleaseSigning=/path/to/release.properties
+    (project.findProperty("releaseSigning") as String?)?.let { path ->
+        val file = file(path)
+        val keys = Properties().apply { file.inputStream().use(::load) }
+        val release = signingConfigs.create("release") {
+            storeFile = file.parentFile.resolve(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+        buildTypes.getByName("release").signingConfig = release
     }
     buildFeatures { compose = true }
     compileOptions {
