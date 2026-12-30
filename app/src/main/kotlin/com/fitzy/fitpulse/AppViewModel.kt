@@ -2,6 +2,10 @@ package com.fitzy.fitpulse
 
 import android.app.Application
 import android.net.Uri
+import com.fitzy.fitpulse.core.diag.Diag
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
@@ -69,7 +73,7 @@ data class UiState(
         }.orEmpty()
     val activeMinutes: Int
         get() = maxOf(
-            health.exerciseMinutes?.toInt() ?: 0,
+            health.exerciseMinutes ?: 0,
             workouts.filter { epochDayOf(it.atMillis) == today }.sumOf { it.seconds } / 60,
         )
     /** Days since Monday with a strength session ticked. */
@@ -95,7 +99,7 @@ data class UiState(
             val bmr = bmrKcal ?: return null
             return targets(bmr, weightKg ?: return null, health.activeKcal, settings.pace, settings.budgetKcal)
         }
-    val waterGoal get() = weightKg?.let { waterGoalMl(it, health.exerciseMinutes) }
+    val waterGoal get() = weightKg?.let { waterGoalMl(it, health.exerciseMinutes ?: 0) }
 }
 
 private data class Logs(
@@ -116,6 +120,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val state = combine(app.prefs.settings, app.dao.exercises(), app.dao.weights(), logs, live) { s, e, w, l, now ->
         UiState(true, s, e, l.meals, w, l.water, l.workouts, l.foods, now.health, now.steps, now.today, l.habits)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+
+    /** Two quick taps must not both read the same running timer and save it twice. */
+    private val sun = Mutex()
 
     val healthPermissions get() = app.health.permissions()
 
@@ -159,22 +166,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startSun() = launch {
+        sun.withLock {
         val s = app.prefs.settings.first()
-        if (s.sunStartedAt != null) return@launch
+        if (s.sunStartedAt != null) return@withLock
         val day = LocalDate.now().toEpochDay()
         val done = app.dao.habits().first().firstOrNull { it.epochDay == day && it.habit == SUN }?.amount ?: 0
         val target = s.uvMax?.takeIf { s.uvDay == day }?.let { sunTarget(s.skin, it, s.covered).minutes }
         app.prefs.save(s.copy(sunStartedAt = System.currentTimeMillis()))
         scheduleSunAlert(app, target?.minus(done)?.takeIf { it > 0 })
+        }
     }
 
     fun stopSun() = launch {
+        sun.withLock {
         val s = app.prefs.settings.first()
-        val started = s.sunStartedAt ?: return@launch
+        val started = s.sunStartedAt ?: return@withLock
         scheduleSunAlert(app, null)
         app.prefs.save(s.copy(sunStartedAt = null))
         val minutes = sunSessionMinutes(started, System.currentTimeMillis())
         if (minutes > 0) addHabit(SUN, minutes)
+        }
     }
 
     fun addWater(ml: Int) = launch {
@@ -203,6 +214,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun saveKey(key: String) = launch { app.prefs.saveKey(key) }
+
+    fun diagnostics(on: Boolean) = Diag.enable(app, on)
+
+    /** Counts and switches only: no logged values, city or key. */
+    fun exportDiagnostics(uri: Uri) = launch {
+        val s = state.value
+        val report = Diag.report(
+            app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty(),
+            listOf(
+                "Rows: meals ${s.meals.size}, weights ${s.weights.size}, water ${s.water.size}, workouts ${s.workouts.size}, habits ${s.habits.size}",
+                "Health Connect: available ${s.health.available}, granted ${s.health.granted}, has steps ${s.health.steps != null}",
+                "Reminders: move ${s.settings.sedentaryAlerts} (${s.settings.moveMinutes} min), water ${s.settings.waterReminders}, evening ${s.settings.eveningReminder}",
+                "Cloud scan: consent ${s.settings.cloudConsent}, key saved ${s.settings.hasKey}, model ${s.settings.model}",
+                "Theme: ${s.settings.theme}",
+            ),
+        )
+        withContext(Dispatchers.IO) { app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(report.toByteArray()) } }
+        message.value = "Diagnostic package saved."
+    }
 
     fun export(uri: Uri) = launch {
         val s = app.prefs.settings.first()
@@ -256,6 +286,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun launch(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A failed read or write must not close the app.
+                Diag.error("action", e)
+                message.value = "Something went wrong. Nothing was lost; try again."
+            }
+        }
     }
 }

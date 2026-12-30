@@ -154,7 +154,7 @@ class WaterWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val app = applicationContext as FitPulseApp
         if (!app.prefs.settings.first().waterReminders) return Result.success()
         val weight = app.dao.weights().first().lastOrNull()?.kg ?: return Result.success()
-        val goal = waterGoalMl(weight, app.health.snapshot().exerciseMinutes)
+        val goal = waterGoalMl(weight, app.health.snapshot().exerciseMinutes ?: 0)
         val drunk = app.dao.waterSince(app.startOfToday()).first()
         val time = LocalTime.now()
         if (shouldRemindWater(drunk, goal, isQuiet(time, QUIET_START, QUIET_END), time.hour + time.minute / 60.0)) {
@@ -187,13 +187,13 @@ class EveningWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val workoutMinutes = app.dao.workouts().first().filter { it.atMillis >= app.startOfToday() }.sumOf { it.seconds } / 60
         val left = unfinishedGoals(
             waterMl = app.dao.waterSince(app.startOfToday()).first(),
-            waterGoalMl = weight?.let { waterGoalMl(it, health.exerciseMinutes) },
+            waterGoalMl = weight?.let { waterGoalMl(it, health.exerciseMinutes ?: 0) },
             sunMinutes = habits[SUN_HABIT] ?: 0,
             // No daylight nudge after dark, and none without today's UV.
             sunTarget = s.uvMax?.takeIf { s.uvDay == today && s.eveningHour < 19 }?.let { sunTarget(s.skin, it, s.covered).minutes },
             portions = habits[PRODUCE] ?: 0,
             // Health Connect may be unreadable in the background; unknown is not zero.
-            activeMinutes = health.exerciseMinutes?.let { maxOf(it.toInt(), workoutMinutes) },
+            activeMinutes = if (health.available && health.exerciseMinutes == null) null else maxOf(health.exerciseMinutes ?: 0, workoutMinutes),
         )
         if (left.isNotEmpty()) notify(app, EVENING, 4, "Still to do today", left.joinToString(", "))
         return Result.success()

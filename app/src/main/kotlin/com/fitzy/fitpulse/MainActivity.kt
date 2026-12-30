@@ -175,6 +175,7 @@ private fun Root(viewModel: AppViewModel, state: UiState, startInSettings: Boole
                     settings -> SettingsScreen(
                         state, viewModel::save, viewModel::saveKey, grantHealth, modifier,
                         notice = notice, onExport = viewModel::export, onRestore = viewModel::restore, onCity = viewModel::setCity,
+                        onDiagnostics = viewModel::diagnostics, onReport = viewModel::exportDiagnostics,
                     )
                     else -> Crossfade(tab, label = "tab") { shown ->
                         when (shown) {

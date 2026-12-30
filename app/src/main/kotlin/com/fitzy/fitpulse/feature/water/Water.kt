@@ -54,7 +54,7 @@ fun WaterScreen(state: UiState, onAdd: (Int) -> Unit, onUndo: () -> Unit, modifi
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(250, 500, 750).forEach { ml -> Button({ onAdd(ml) }, Modifier.weight(1f)) { Text("+$ml mL") } }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Field("Custom amount (mL)", custom, { custom = it }) }
             OutlinedButton(
                 { custom.number()?.let { onAdd(it.roundToInt()) }; custom = "" },

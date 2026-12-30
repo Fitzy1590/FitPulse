@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.fitzy.fitpulse.core.diag.Diag
 
 private const val MAX_EDGE = 1024
 
@@ -58,17 +59,21 @@ fun CameraCapture(onPhoto: (Bitmap) -> Unit, onError: () -> Unit, onCancel: () -
         AndroidView({ PreviewView(it).apply { this.controller = controller } }, Modifier.weight(1f).fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({
-                controller.takePicture(
-                    ContextCompat.getMainExecutor(context),
-                    object : ImageCapture.OnImageCapturedCallback() {
-                        override fun onCaptureSuccess(image: ImageProxy) {
-                            val photo = image.use { it.upright() }
-                            onPhoto(photo)
-                        }
+                // Throws if tapped before the camera is ready, or when there is no back camera.
+                runCatching {
+                    controller.takePicture(
+                        ContextCompat.getMainExecutor(context),
+                        object : ImageCapture.OnImageCapturedCallback() {
+                            override fun onCaptureSuccess(image: ImageProxy) {
+                                runCatching { image.use { it.upright() } }
+                                    .onSuccess(onPhoto)
+                                    .onFailure { Diag.error("camera", it); onError() }
+                            }
 
-                        override fun onError(exception: ImageCaptureException) = onError()
-                    },
-                )
+                            override fun onError(exception: ImageCaptureException) = onError()
+                        },
+                    )
+                }.onFailure { Diag.error("camera", it); onError() }
             }, Modifier.weight(1f)) { Text("Take photo") }
             OutlinedButton(onCancel) { Text("Cancel") }
         }

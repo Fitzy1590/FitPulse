@@ -23,7 +23,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,22 +50,43 @@ fun Page(
     modifier: Modifier = Modifier,
     action: @Composable () -> Unit = {},
     subtitle: String? = null,
-    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalContentColor provides Ink) { Column(
-        modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 40.sp))
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted) }
-            }
-            action()
+    CompositionLocalProvider(LocalContentColor provides Ink) {
+        Column(
+            modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            PageTitle(title, subtitle, action)
+            content()
         }
-        content()
-    } }
+    }
+}
+
+/** A page for long lists: only the rows on screen are composed and drawn. */
+@Composable
+fun LazyPage(title: String, modifier: Modifier = Modifier, state: LazyListState, content: LazyListScope.() -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides Ink) {
+        LazyColumn(
+            modifier.fillMaxSize(), state,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item(key = "title") { PageTitle(title) }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PageTitle(title: String, subtitle: String? = null, action: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 40.sp))
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted) }
+        }
+        action()
+    }
 }
 
 /** One frosted panel. */

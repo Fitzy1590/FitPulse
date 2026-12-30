@@ -51,7 +51,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -122,14 +124,16 @@ class ScreenshotTest {
     private fun themed(p: Palette) {
         palette = p
         shot("today-${p.name.lowercase()}") { TodayScreen(state, {}, {}) }
-        palette = Palette.SLATE
+        palette = Palette.OBSIDIAN
     }
+    @Test fun todaySlate() = themed(Palette.SLATE)
     @Test fun todayNeon() = themed(Palette.NEON)
     @Test fun todayEmber() = themed(Palette.EMBER)
     @Test fun todayEmpty() = shot("today-empty") { TodayScreen(UiState(), {}, {}) }
     @Test fun detail() {
         compose.setContent { FitPulseTheme { Surface { ExerciseScreen(seedEntities(), { _, _ -> }, { _, _ -> }) } } }
-        compose.onNodeWithText("Bodyweight Squats").performScrollTo().performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Bodyweight Squats"))
+        compose.onNodeWithText("Bodyweight Squats").performClick()
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(500)
         compose.onRoot().captureRoboImage("build/screenshots/detail.png")

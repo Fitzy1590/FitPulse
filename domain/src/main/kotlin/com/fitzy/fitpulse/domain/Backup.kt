@@ -42,5 +42,17 @@ fun Backup.encode(): String = format.encodeToString(this)
 /** Null for anything that is not a FitPulse backup this version understands. */
 fun decodeBackup(text: String): Backup? {
     if (!text.contains("\"meals\"") && !text.contains("\"profile\"")) return null
-    return runCatching { format.decodeFromString<Backup>(text) }.getOrNull()?.takeIf { it.version == 1 }
+    return runCatching { format.decodeFromString<Backup>(text) }.getOrNull()?.takeIf { it.version == 1 }?.sanitized()
 }
+
+/** A file is untrusted input: values outside what the app accepts would crash the formulas later. */
+private fun Backup.sanitized() = copy(
+    profile = profile.copy(
+        heightCm = profile.heightCm?.takeIf { it in 80.0..250.0 },
+        ageYears = profile.ageYears?.takeIf { it in 13..120 },
+        targetKg = profile.targetKg?.takeIf { it in 20.0..400.0 },
+        budgetKcal = profile.budgetKcal?.takeIf { it in 1200..6000 },
+    ),
+    weights = weights.filter { it.kg in 20.0..400.0 },
+    water = water.filter { it.ml in 1..5000 },
+)

@@ -16,3 +16,8 @@ All ten repositories cloned. Nothing from them was executed or copied into this 
 | mattpocock/skills | 688f28b | 2026-12-23 | 39 | General code review and architecture |
 
 Depth: the entry files of drjacky, anhvt52 and the Prompt API skill were read in part, plus parts of the liuyi0808 data-privacy reference. The others were indexed by name; read each one when its feature is built.
+
+## 2026-12-30
+- Used: `unslop` (heydamir/unslop, installed) for UI order; `100x-engineer-skill` installed, its prototype pipeline not run.
+- `github/spec-kit`: exists, not installed; `SPEC.md` and `ARCHITECTURE.md` kept by hand.
+- Not found: `session-token-hygiene` skill, "Maya Brennan 4-Level Framework".

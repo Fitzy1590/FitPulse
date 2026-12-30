@@ -7,13 +7,14 @@ import com.fitzy.fitpulse.domain.REST_SECONDS
 import com.fitzy.fitpulse.domain.WORK_SECONDS
 import com.fitzy.fitpulse.domain.routine
 import com.fitzy.fitpulse.ui.Choices
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.fitzy.fitpulse.ui.LazyPage
 import androidx.compose.ui.platform.LocalView
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.fitzy.fitpulse.domain.exerciseCategories
-import com.fitzy.fitpulse.domain.Category
 import com.fitzy.fitpulse.R
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -93,7 +94,7 @@ fun ExerciseScreen(
     var moves by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var minutes by rememberSaveable { mutableIntStateOf(10) }
     // Held here so the list keeps its place while a detail or routine is open.
-    val scroll = rememberScrollState()
+    val scroll = rememberLazyListState()
     LaunchedEffect(wanted) {
         if (wanted != null) {
             open = wanted
@@ -117,64 +118,68 @@ fun ExerciseScreen(
         }
         return
     }
-    Page("Move", modifier, scroll = scroll) {
-        Bento {
-            Text("Routine", style = MaterialTheme.typography.titleLarge)
-            Choices(listOf(5, 10, 20), minutes, { "$it min" }) { minutes = it }
-            Text("${WORK_SECONDS} seconds each with ${REST_SECONDS} seconds rest, favorites first.", color = Muted)
-            Button(
-                { moves = routine(pool.filter { exerciseCategories[it.name]?.effort != Effort.HARD }, minutes, random) },
-                Modifier.fillMaxWidth(),
-            ) { Text("Start routine") }
-        }
-        Text("Pick a random exercise", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Effort.entries.forEach { effort ->
-                val deck = pool.filter { exerciseCategories[it.name]?.effort == effort }
-                Button(
-                    { open = roll(deck, random, favoritesOnly)?.name },
-                    Modifier.weight(1f),
-                    enabled = deck.any { !it.isBanned && (!favoritesOnly || it.isFavorite) },
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                ) { Text(effort.name.lowercase().replaceFirstChar(Char::uppercase)) }
+    // Favorites first, banned last.
+    val shown = exercises
+        .filter { !favoritesOnly || it.isFavorite }
+        .sortedWith(
+            compareBy(
+                { exerciseCategories[it.name]?.effort }, { exerciseCategories[it.name]?.area },
+                { it.isBanned }, { !it.isFavorite }, { it.name },
+            ),
+        )
+    LazyPage("Move", modifier, scroll) {
+        item(key = "controls") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Bento {
+                    Text("Routine", style = MaterialTheme.typography.titleLarge)
+                    Choices(listOf(5, 10, 20), minutes, { "$it min" }) { minutes = it }
+                    Text("${WORK_SECONDS} seconds each with ${REST_SECONDS} seconds rest, favorites first.", color = Muted)
+                    Button(
+                        { moves = routine(pool.filter { exerciseCategories[it.name]?.effort != Effort.HARD }, minutes, random) },
+                        Modifier.fillMaxWidth(),
+                    ) { Text("Start routine") }
+                }
+                Text("Pick a random exercise", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Effort.entries.forEach { effort ->
+                        val deck = pool.filter { exerciseCategories[it.name]?.effort == effort }
+                        Button(
+                            { open = roll(deck, random, favoritesOnly)?.name },
+                            Modifier.weight(1f),
+                            enabled = deck.any { !it.isBanned && (!favoritesOnly || it.isFavorite) },
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                        ) { Text(effort.name.lowercase().replaceFirstChar(Char::uppercase)) }
+                    }
+                }
+                FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
+                if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
+                Text(
+                    "Calories are estimates per $SECONDS seconds for " +
+                        (if (weightKg == null) "a 70 kg adult" else "your latest weight") +
+                        ".",
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                )
+                workouts.take(3).forEach {
+                    val on = DateTimeFormatter.ofPattern("EEE HH:mm").format(Instant.ofEpochMilli(it.atMillis).atZone(ZoneId.systemDefault()))
+                    Text("Done: ${it.name}, $on", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
             }
         }
-        FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, { Text("Favorites deck only") })
-        if (favoritesOnly && exercises.none { it.isFavorite }) Text("No favorites yet.", color = Muted)
-        Text(
-            "Calories are estimates per $SECONDS seconds for " +
-                (if (weightKg == null) "a 70 kg adult" else "your latest weight") +
-                ". 🔥 marks the light moves that burn the most.",
-            style = MaterialTheme.typography.bodySmall, color = Muted,
-        )
-        // Favorites first, banned last.
-        val shown = exercises
-            .filter { !favoritesOnly || it.isFavorite }
-            .sortedWith(
-                compareBy(
-                    { exerciseCategories[it.name]?.effort }, { exerciseCategories[it.name]?.area },
-                    { it.isBanned }, { !it.isFavorite }, { it.name },
-                ),
-            )
-        workouts.take(3).forEach {
-            val on = DateTimeFormatter.ofPattern("EEE HH:mm").format(Instant.ofEpochMilli(it.atMillis).atZone(ZoneId.systemDefault()))
-            Text("Done: ${it.name}, $on", style = MaterialTheme.typography.bodySmall, color = Muted)
-        }
-        var last: Category? = null
-        shown
-            .forEach {
-                val category = exerciseCategories[it.name]
-                if (category != null && category.effort != last?.effort) {
+        items(shown, key = { it.name }) {
+            val category = exerciseCategories[it.name]
+            // A heading belongs to the first row of its group.
+            val before = shown.getOrNull(shown.indexOf(it) - 1)?.let { previous -> exerciseCategories[previous.name] }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (category != null && category.effort != before?.effort) {
                     Text(
                         "${category.effort.name.lowercase().replaceFirstChar(Char::uppercase)} effort",
-                        Modifier.padding(top = 8.dp).semantics { heading() },
+                        Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                if (category != null && category != last) {
+                if (category != null && category != before) {
                     Text(category.area, style = MaterialTheme.typography.labelLarge, color = Muted)
                 }
-                last = category
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { open = it.name }
                         .alpha(if (it.isBanned) 0.5f else 1f),
@@ -185,14 +190,18 @@ fun ExerciseScreen(
                         DemoThumbnail(demo, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Tile))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(it.name + if (topLightBurner(it.name)) " 🔥" else "", style = MaterialTheme.typography.titleMedium)
+                        Text(it.name, style = MaterialTheme.typography.titleMedium)
                         Text(demos[it.name]?.muscles.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Muted)
-                        kcalText(it.name, weightKg)?.let { kcal -> Text(kcal, style = MaterialTheme.typography.labelLarge, color = Amber) }
+                        kcalText(it.name, weightKg)?.let { kcal ->
+                            val top = if (topLightBurner(it.name)) ". Top light burner" else ""
+                            Text(kcal + top, style = MaterialTheme.typography.labelLarge, color = Amber)
+                        }
                     }
                     val tag = if (it.isBanned) "Banned" else if (it.isFavorite) "Favorite" else null
                     if (tag != null) Text(tag, style = MaterialTheme.typography.labelLarge, color = if (it.isBanned) Muted else Emerald)
                 }
             }
+        }
     }
 }
 
